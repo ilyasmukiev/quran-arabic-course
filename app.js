@@ -402,6 +402,13 @@
   }
 
   // ---------- старт ----------
-  showScreen("lessons");
-  loadLessons();
+  // ссылка вида ?lesson=3 открывает сразу нужный урок (кнопка из бота)
+  async function start() {
+    showScreen("lessons");
+    await loadLessons();
+    const q = new URLSearchParams(location.search);
+    const n = parseInt(q.get("lesson") || "", 10);
+    if (n >= 1 && n <= 7) openLesson(n);
+  }
+  start();
 })();
