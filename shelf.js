@@ -3110,65 +3110,137 @@ const U = Bn.map((e, t) => {
     wr = U.flatMap(e => e.g.userData.parts),
     wt = document.createElement("div");
 wt.className = "tips", wt.innerHTML = "<div>" + "<i></i>".repeat(4) + "</div>", oo.appendChild(wt);
-/* === КУРС: пройденные уроки лежат на нижней полке, остальные стоят === */
+/* === КУРС: пройденные уроки стопкой на нижней полке, остальные стоят === */
 const PASS_KEY = "arabic.passed";
-const passedSet = (() => {
+let passOrder = (() => {
     try {
         const v = JSON.parse(localStorage.getItem(PASS_KEY) || "[]");
-        return new Set((Array.isArray(v) ? v : []).map(Number).filter(n => n >= 1 && n <= 7));
+        return (Array.isArray(v) ? v : [])
+            .map(Number)
+            .filter(n => n >= 1 && n <= 7)
+            .filter((n, i, a) => a.indexOf(n) === i);
     } catch (e) {
-        return new Set();
+        return [];
     }
 })();
+const passedSet = new Set(passOrder);
+const STACK_X0 = ue.left + .10;
+const STACK_SX = .88;
+const stackTop = ue.rowLow + .02;
 let coursePending = 0;
-const courseLayout = animate => {
+const camOut = { v: 0 };
+
+function courseTargets() {
+    const out = new Map();
+    let top = stackTop;
+    let k = 0;
+    for (const n of passOrder) {
+        const s = U[n - 1];
+        if (!s) continue;
+        const t = s.look.t * STACK_SX;
+        out.set(n, {
+            x: STACK_X0 + s.look.h,
+            y: top + t / 2 + .002,
+            z: ue.front - .3 - Lt / 2,
+            brz: Math.PI / 2,
+            bry: k % 2 ? .03 : -.024,
+            sx: STACK_SX
+        });
+        top += t + .004;
+        k++;
+    }
     let cursor = Ca;
-    const stacks = [{ x: ue.left + .18 }, { x: ue.left + 2.42 }];
-    const counts = [0, 0];
-    const tops = [ue.rowLow + .03, ue.rowLow + .03];
+    for (let i = 0; i < U.length; i++) {
+        const n = i + 1;
+        if (out.has(n)) continue;
+        out.set(n, {
+            x: cursor + U[i].look.t / 2,
+            y: Xn,
+            z: ka - .08 - Lt / 2,
+            brz: 0,
+            bry: 0,
+            sx: 1
+        });
+        cursor += U[i].look.t + Oi;
+    }
+    return out;
+}
+
+function applyTarget(s, t, dur) {
+    if (window.gsap && dur) {
+        gsap.to(s.home, { x: t.x, y: t.y, z: t.z, duration: dur, ease: "power3.inOut" });
+        gsap.to(s, { brz: t.brz, bry: t.bry, sx: t.sx, duration: dur, ease: "power3.inOut" });
+    } else {
+        s.home.set(t.x, t.y, t.z);
+        s.brz = t.brz;
+        s.bry = t.bry;
+        s.sx = t.sx;
+        s.g.position.copy(s.home);
+        s.g.scale.set(t.sx, 1, 1);
+    }
+}
+
+function courseLayout(animate, skip) {
+    const targets = courseTargets();
     U.forEach((s, i) => {
-        const n = s.look;
-        let tx, ty, tz, brz, bry;
-        if (passedSet.has(i + 1)) {
-            const w = counts[0] <= counts[1] ? 0 : 1;
-            tx = stacks[w].x + n.h - .02;
-            ty = tops[w] + n.t / 2 + .004;
-            tz = ue.front - .3 - Lt / 2 + (counts[w] % 2 ? .012 : 0);
-            brz = Math.PI / 2;
-            bry = counts[w] % 2 ? .035 : -.028;
-            tops[w] += n.t + .012;
-            counts[w]++;
-        } else {
-            tx = cursor + n.t / 2;
-            ty = Xn;
-            tz = ka - .08 - Lt / 2;
-            brz = 0;
-            bry = 0;
-            cursor += n.t + Oi;
-        }
-        if (animate && window.gsap) {
-            gsap.to(s.home, { x: tx, y: ty, z: tz, duration: 1.15, ease: "power3.inOut" });
-            gsap.to(s, { brz: brz, bry: bry, duration: 1.15, ease: "power3.inOut" });
-        } else {
-            s.home.set(tx, ty, tz);
-            s.brz = brz;
-            s.bry = bry;
-            s.g.position.copy(s.home);
-        }
+        const n = i + 1;
+        if (skip && skip.indexOf(n) >= 0) return;
+        applyTarget(s, targets.get(n), animate ? 1 : 0);
     });
-};
+    return targets;
+}
 courseLayout(false);
+
+/* укладка после «Прошёл урок»: вынуть, спустить перед полкой, повернуть и лечь */
+function courseFly(n) {
+    const s = U[n - 1];
+    if (!s) return;
+    const targets = courseLayout(true, [n]);
+    const t = targets.get(n);
+    if (!t) return;
+    if (!window.gsap) {
+        applyTarget(s, t, 0);
+        return;
+    }
+    const front = ue.front + .5;
+    gsap.timeline()
+        .to(s.home, { z: front, duration: .5, ease: "power2.out" })
+        .to(s.home, { x: t.x, y: Math.max(t.y + .5, 1.3), z: front, duration: .95, ease: "power2.inOut" }, "+=0.03")
+        .to(s, { brz: t.brz, bry: t.bry, duration: .7, ease: "power2.inOut" }, "<0.2")
+        .to(s.home, { y: t.y, z: t.z, duration: .75, ease: "power2.in" }, ">-0.05")
+        .to(s, { sx: t.sx, duration: .5, ease: "power2.inOut" }, "<");
+    gsap.to(camOut, { v: .58, duration: 1.2, ease: "power2.out" });
+    gsap.to(camOut, { v: 0, duration: 1.5, delay: 1.4, ease: "power2.inOut" });
+}
+
+function savePassed() {
+    try {
+        localStorage.setItem(PASS_KEY, JSON.stringify(passOrder));
+    } catch (e) {}
+}
+
 window.__course = {
     pass(n) {
         if (passedSet.has(n)) return;
         passedSet.add(n);
-        try {
-            localStorage.setItem(PASS_KEY, JSON.stringify([...passedSet].sort((a, b) => a - b)));
-        } catch (e) {}
+        passOrder.push(n);
+        savePassed();
         coursePending = n;
     },
     isPassed(n) {
         return passedSet.has(n);
+    },
+    setPassed(n, v) {
+        const i = passOrder.indexOf(n);
+        if (v && i < 0) {
+            passedSet.add(n);
+            passOrder.push(n);
+        } else if (!v && i >= 0) {
+            passedSet.delete(n);
+            passOrder.splice(i, 1);
+        }
+        savePassed();
+        courseLayout(true);
     },
     books() {
         return U.map((s, i) => ({
@@ -3176,7 +3248,9 @@ window.__course = {
             x: +s.home.x.toFixed(2),
             y: +s.home.y.toFixed(2),
             z: +s.home.z.toFixed(2),
-            brz: +(s.brz || 0).toFixed(2)
+            brz: +(s.brz || 0).toFixed(2),
+            t: s.look.t,
+            h: s.look.h
         }));
     }
 };
@@ -3184,9 +3258,108 @@ window.__courseShelf = h => {
     const i = U.indexOf(h);
     if (coursePending && coursePending === i + 1) {
         coursePending = 0;
-        courseLayout(true);
+        courseFly(i + 1);
     }
 };
+const camDir = new c.Vector3();
+window.__courseCam = V => {
+    if (Math.abs(camOut.v) < .001) return;
+    V.getWorldDirection(camDir);
+    V.position.addScaledVector(camDir, -camOut.v);
+};
+
+/* === перетаскивание книг между полками === */
+const dragState = { b: null, idx: -1, x0: 0, y0: 0, started: false, id: null, off: null };
+const dRay = new c.Raycaster();
+const dPtr = new c.Vector2();
+const dPlane = new c.Plane();
+const dHit = new c.Vector3();
+const dNorm = new c.Vector3();
+const dTmp = new c.Vector3();
+
+Ke.addEventListener("pointerdown", e => {
+    if (oe || D || N || Le || G || !nt) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    const idx = pn(e.clientX, e.clientY);
+    if (idx < 0) return;
+    dragState.b = U[idx];
+    dragState.idx = idx;
+    dragState.x0 = e.clientX;
+    dragState.y0 = e.clientY;
+    dragState.started = false;
+    dragState.id = e.pointerId;
+});
+window.addEventListener("pointermove", e => {
+    const s = dragState.b;
+    if (!s || dragState.id !== e.pointerId) return;
+    const dx = e.clientX - dragState.x0;
+    const dy = e.clientY - dragState.y0;
+    if (!dragState.started) {
+        if (Math.hypot(dx, dy) < 9) return;
+        dragState.started = true;
+        window.__courseDragActive = true;
+        Te(-1);
+        V.getWorldDirection(dNorm);
+        dPlane.setFromNormalAndCoplanarPoint(dNorm, s.g.position.clone());
+        s.dragPos = s.g.position.clone();
+        dPtr.set(e.clientX / window.innerWidth * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+        dRay.setFromCamera(dPtr, V);
+        dragState.off = dRay.ray.intersectPlane(dPlane, dHit) ? s.g.position.clone().sub(dHit) : new c.Vector3();
+    }
+    dPtr.set(e.clientX / window.innerWidth * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+    dRay.setFromCamera(dPtr, V);
+    if (dRay.ray.intersectPlane(dPlane, dHit)) {
+        dTmp.copy(dHit).add(dragState.off);
+        s.dragPos.set(
+            Math.max(ue.left + .25, Math.min(ue.right - .25, dTmp.x)),
+            Math.max(.25, Math.min(3.6, dTmp.y)),
+            Math.max(-.4, Math.min(2.4, dTmp.z))
+        );
+    }
+});
+function courseDrop() {
+    const s = dragState.b;
+    if (!s) return;
+    const started = dragState.started;
+    const n = dragState.idx + 1;
+    dragState.b = null;
+    dragState.id = null;
+    dragState.idx = -1;
+    dragState.started = false;
+    window.__courseDragActive = false;
+    if (!started) return;
+    Te(-1);
+    window.__dragJustEnded = performance.now();
+    const base = s.dragPos ? s.dragPos.clone() : s.g.position.clone();
+    s.dragPos = null;
+    s.home.copy(base);
+    const toLow = base.y < 1.45;
+    const i = passOrder.indexOf(n);
+    if (toLow && i < 0) {
+        passedSet.add(n);
+        passOrder.push(n);
+        savePassed();
+    } else if (!toLow && i >= 0) {
+        passedSet.delete(n);
+        passOrder.splice(i, 1);
+        savePassed();
+    }
+    const targets = courseLayout(true, [n]);
+    const t = targets.get(n);
+    if (!t) return;
+    if (window.gsap) {
+        gsap.to(s.home, { x: t.x, y: t.y, z: t.z, duration: .9, ease: "power2.inOut" });
+        gsap.to(s, { brz: t.brz, bry: t.bry, sx: t.sx, duration: .9, ease: "power2.inOut" });
+    } else {
+        applyTarget(s, t, 0);
+    }
+}
+window.addEventListener("pointerup", () => {
+    if (dragState.b) courseDrop();
+});
+window.addEventListener("pointercancel", () => {
+    if (dragState.b) courseDrop();
+});
 
 const yr = [...wt.querySelectorAll("i")],
     ti = [0, 1].map(() => ({
@@ -4463,7 +4636,7 @@ window.addEventListener("pointermove", e => {
         }!t && e.pointerType !== "touch" && de === 1 && !D && !oe && !Le && !(o && o.far > He.slop) && e.target === Ke && Te(pn(e.clientX, e.clientY)), Ke.classList.toggle("is-over", J >= 0);
         return
     }
-    if (e.pointerType === "touch" || D || oe || Le || !nt || performance.now() < Hn) return;
+    if (window.__courseDragActive || e.pointerType === "touch" || D || oe || Le || !nt || performance.now() < Hn) return;
     const n = Zi(e.clientX, e.clientY);
     Te(n ? -1 : pn(e.clientX, e.clientY)), co = J < 0 && !n ? ai(e.clientX, e.clientY) : null, Ke.classList.toggle("is-over", J >= 0 || !!co || !!n)
 }), document.documentElement.addEventListener("pointerleave", () => {
@@ -4529,6 +4702,10 @@ window.addEventListener("pointerdown", () => {
     capture: !0,
     passive: !0
 }), Ke.addEventListener("click", e => {
+    if (window.__dragJustEnded && performance.now() - window.__dragJustEnded < 400) {
+        window.__dragJustEnded = 0;
+        return;
+    }
     const t = Ri;
     if (Ri = !1, t || !nt || performance.now() < Hn) return;
     if (N && Ve(N)) {
@@ -4718,7 +4895,7 @@ function pl(e) {
         M = xa.y - (i ? .9 : 0),
         w = f + (d - f) * l,
         m = M + (Xn + xt.aim - M) * l;
-    Ae.position.set(w, $t.y + (Xn + xt.up - $t.y) * l, $t.z * a + (g - $t.z * a) * l), Ae.lookAt(w, m, xa.z), V.position.set(Ae.position.x + Ht.x * Yn.x * r, Ae.position.y - Ht.y * Yn.y * r, Ae.position.z), D || (ha += ((F.on && !F.away && !F.touch && !N && !G && !ze ? 1 - Xe(Sa.to, Sa.from, F.y / window.innerHeight) : 0) - ha) * vt(Yn.lerp, n)), V.lookAt(w, m + Sa.up * ha * l, xa.z);
+    Ae.position.set(w, $t.y + (Xn + xt.up - $t.y) * l, $t.z * a + (g - $t.z * a) * l), Ae.lookAt(w, m, xa.z), V.position.set(Ae.position.x + Ht.x * Yn.x * r, Ae.position.y - Ht.y * Yn.y * r, Ae.position.z), D || (ha += ((F.on && !F.away && !F.touch && !N && !G && !ze ? 1 - Xe(Sa.to, Sa.from, F.y / window.innerHeight) : 0) - ha) * vt(Yn.lerp, n)), V.lookAt(w, m + Sa.up * ha * l, xa.z), window.__courseCam && window.__courseCam(V);
     let x = 0,
         R = 0,
         y = !1;
@@ -4815,10 +4992,10 @@ function pl(e) {
         const p = J >= 0 && T < 0 && h !== J ? Math.sign(h - J) / Math.abs(h - J) : 0,
             b = T >= 0 && h !== T ? -Math.sign(h - T) / Math.pow(Math.abs(h - T), 1.4) : 0;
         if (E(s, "side", p) && (C = !0), E(s, "lean", b * z) && (C = !0), s !== A) {
-            if (E(s, "pull", h === J ? 1 : 0) && (C = !0), s.g.position.set(s.home.x + s.side * yl, s.home.y + s.pull * wn.lift, s.home.z + s.pull * wn.out), s.g.rotation.set(s.pull * wn.tip + (s.brx || 0), s.bry || 0, s.lean * gl + (s.brz || 0)), de > 0) {
+            if (E(s, "pull", h === J ? 1 : 0) && (C = !0), (s.dragPos ? s.g.position.copy(s.dragPos) : s.g.position.set(s.home.x + s.side * yl, s.home.y + s.pull * wn.lift, s.home.z + s.pull * wn.out)), s.g.rotation.set(s.pull * wn.tip + (s.brx || 0), s.bry || 0, s.lean * gl + (s.brz || 0)), de > 0) {
                 const v = $s(h);
                 v > 0 ? (Ci[0].copy(s.g.position), Ci[1].set(s.home.x, s.home.y + qn.lift, s.home.z + qn.out), !ze && s.listFrom && s.listFrom.on ? (Si.copy(s.listFrom.p), ki.copy(s.listFrom.q)) : Ti(s, h, Si, ki), Li(Ci, [0, .32, 1], v, s.g.position), s.g.quaternion.slerp(ki, re.inOut(j((v - .1) / .8, 0, 1))), s.g.scale.setScalar(1 + (P.scale - 1) * v), v < 1 && (C = !0)) : s.g.scale.setScalar(1), (s.inAt === !0 || !ct.on) && (s.g.visible = !(P.going && (P.gone || !s.listSeen)))
-            } else s.g.scale.x !== 1 && s.g.scale.setScalar(1);
+            } else (s.g.scale.x !== (s.sx || 1) || s.g.scale.y !== 1) && s.g.scale.set(s.sx || 1, 1, 1);
             if (ct.on && s.inAt !== !0) {
                 const v = s.inAt === void 0 ? -1 : (e - s.inAt) / (ct.book[1] * 1e3);
                 s.g.visible = v >= 0, v >= 1 ? s.inAt = !0 : (C = !0, v >= 0 && (s.g.position.z -= ct.book[0] * (1 - re.out(v))))
