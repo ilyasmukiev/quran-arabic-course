@@ -3576,7 +3576,7 @@ function toggleSadaqa() {
     gsap.to(g.position, {
         x: sadaqaOpen ? -.05 : 2.72,
         z: sadaqaOpen ? 4.15 : .1,
-        y: sadaqaOpen ? 1.62 : ue.rowLow,
+        y: sadaqaOpen ? 2.15 : ue.rowLow,
         duration: .95,
         ease: "power2.inOut"
     });
