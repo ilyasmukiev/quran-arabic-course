@@ -3258,11 +3258,36 @@ window.__courseShelf = h => {
     }
 };
 const camDir = new c.Vector3();
+const camZoom = { p: 0, target: new c.Vector3(), from: new c.Vector3(), to: new c.Vector3() };
 window.__courseCam = V => {
-    if (Math.abs(camOut.v) < .001) return;
     V.getWorldDirection(camDir);
-    V.position.addScaledVector(camDir, -camOut.v);
+    if (Math.abs(camOut.v) > .001) V.position.addScaledVector(camDir, -camOut.v);
+    if (camZoom.p > .001) {
+        V.position.lerpVectors(camZoom.from, camZoom.to, camZoom.p);
+        if (camZoom.p > .02) V.lookAt(camZoom.target);
+    }
 };
+/* приблизить камеру к точке F так, чтобы она была в dist перед ней */
+function focusCamera(F, dist) {
+    camZoom.target.copy(F);
+    camZoom.from.copy(V.position);
+    const dir = F.clone().sub(V.position).normalize();
+    camZoom.to.copy(F).addScaledVector(dir, -dist);
+    if (window.gsap) {
+        gsap.killTweensOf(camZoom);
+        gsap.to(camZoom, { p: 1, duration: 1.15, ease: "power2.inOut" });
+    } else {
+        camZoom.p = 1;
+    }
+}
+function releaseCamera() {
+    if (window.gsap) {
+        gsap.killTweensOf(camZoom);
+        gsap.to(camZoom, { p: 0, duration: .9, ease: "power2.inOut" });
+    } else {
+        camZoom.p = 0;
+    }
+}
 
 /* === перетаскивание книг между полками === */
 const dragState = { b: null, idx: -1, x0: 0, y0: 0, started: false, id: null, off: null };
@@ -3297,20 +3322,32 @@ window.addEventListener("pointermove", e => {
         Te(-1);
         V.getWorldDirection(dNorm);
         dPlane.setFromNormalAndCoplanarPoint(dNorm, s.g.position.clone());
-        s.dragPos = s.g.position.clone();
+        s.g.updateMatrixWorld(true);
+        // книга сначала вынимается из полки вперёд
+        s.dragPos = new c.Vector3();
+        s.g.getWorldPosition(s.dragPos);
+        dragState.y0v = s.dragPos.y;
+        dragState.above = s.dragPos.y > 1.5;
+        gsap.to(s.dragPos, {
+            z: ue.front + .22,
+            y: dragState.above ? Math.max(s.dragPos.y, Xn) : Math.max(s.dragPos.y, .55),
+            duration: .38,
+            ease: "power2.out"
+        });
+        gsap.to(s, { brx: 0, duration: .3, overwrite: true });
         dPtr.set(e.clientX / window.innerWidth * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
         dRay.setFromCamera(dPtr, V);
-        dragState.off = dRay.ray.intersectPlane(dPlane, dHit) ? s.g.position.clone().sub(dHit) : new c.Vector3();
+        dragState.off = dRay.ray.intersectPlane(dPlane, dHit) ? s.dragPos.clone().sub(dHit) : new c.Vector3();
+        return;
     }
     dPtr.set(e.clientX / window.innerWidth * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
     dRay.setFromCamera(dPtr, V);
     if (dRay.ray.intersectPlane(dPlane, dHit)) {
         dTmp.copy(dHit).add(dragState.off);
-        s.dragPos.set(
-            Math.max(ue.left + .25, Math.min(ue.right - .25, dTmp.x)),
-            Math.max(.25, Math.min(3.6, dTmp.y)),
-            Math.max(-.4, Math.min(2.4, dTmp.z))
-        );
+        // едет перед шкафом, не задевая полки
+        s.dragPos.x = Math.max(ue.left + .25, Math.min(ue.right - .25, dTmp.x));
+        s.dragPos.y = Math.max(.55, Math.min(3.3, dTmp.y));
+        s.dragPos.z = ue.front + .22;
         // книга ложится тем сильнее, чем ниже её несут
         const kn = Math.max(0, Math.min(1, (1.95 - s.dragPos.y) / .8));
         s.brz = (Math.PI / 2) * (kn * kn * (3 - 2 * kn));
@@ -3346,12 +3383,25 @@ function courseDrop() {
     const targets = courseLayout(true, [n]);
     const t = targets.get(n);
     if (!t) return;
-    if (window.gsap) {
-        gsap.to(s.home, { x: t.x, y: t.y, z: t.z, duration: .9, ease: "power2.inOut" });
-        gsap.to(s, { brz: t.brz, bry: t.bry, sx: t.sx, duration: .9, ease: "power2.inOut" });
-    } else {
+    if (!window.gsap) {
         applyTarget(s, t, 0);
+        return;
     }
+    // сначала заводим книгу за передний край нужной полки, потом опускаем на место
+    s.home.copy(base);
+    const q0 = { brz: s.brz || 0, bry: 0, sx: s.sx || 1 };
+    s.brz = q0.brz;
+    const insideZ = t.z + .08;
+    const insideY = toLow ? t.y + .28 : t.y;
+    gsap.timeline()
+        .to(s.home, { z: ue.front + .2, duration: .3, ease: "power2.in" }, 0)
+        .to(s.home, { z: insideZ, y: insideY, x: t.x, duration: .5, ease: "power2.inOut" }, .3)
+        .to(s, {
+            brz: t.brz, bry: t.bry, sx: t.sx,
+            duration: .5, ease: "power2.inOut",
+            onUpdate() { s.bry = t.bry * (this.progress()); }
+        }, .3)
+        .to(s.home, { y: t.y, z: t.z, x: t.x, duration: .4, ease: "power2.out" }, .8);
 }
 window.addEventListener("pointerup", () => {
     if (dragState.b) courseDrop();
@@ -3410,6 +3460,22 @@ if (window.__sadaqaBox) {
     le.add(sadaqaGroup);
     sadaqaGroup.add(box);
     box.position.set(0, .4, 0);
+    // коробка полая: сплошной брусок заменяем стенками и дном из того же картона
+    const cardMat = box.material;
+    box.visible = false;
+    const wall = (w, h, d, x, y, z) => {
+        const m = new c.Mesh(new c.BoxGeometry(w, h, d), cardMat);
+        m.position.set(x, y, z);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        sadaqaGroup.add(m);
+        return m;
+    };
+    wall(.95, .04, 1.2, 0, .02, 0);
+    wall(.95, .8, .04, 0, .4, -.58);
+    wall(.95, .8, .04, 0, .4, .58);
+    wall(.04, .8, 1.2, -.475, .4, 0);
+    wall(.04, .8, 1.2, .475, .4, 0);
     if (lid) {
         sadaqaGroup.add(lid);
         lid.position.set(0, .78, 0);
@@ -3467,39 +3533,79 @@ if (window.__sadaqaBox) {
     const sign = new c.Mesh(new c.PlaneGeometry(.62, .26), new c.MeshBasicMaterial({ map: tex, transparent: true }));
     sign.position.set(0, .68, .603);
     sadaqaGroup.add(sign);
+
+    /* текст на задней стенке внутри коробки — читается, когда крышка открыта */
+    const cv2 = document.createElement("canvas");
+    cv2.width = 1024;
+    cv2.height = 640;
+    const g2 = cv2.getContext("2d");
+    g2.fillStyle = "#e7dcc4";
+    g2.fillRect(0, 0, 1024, 640);
+    g2.strokeStyle = "rgba(138,106,46,.45)";
+    g2.lineWidth = 8;
+    g2.strokeRect(14, 14, 996, 612);
+    g2.textAlign = "center";
+    g2.fillStyle = "#6b4b1f";
+    g2.font = "700 72px Georgia, 'Times New Roman', serif";
+    g2.fillText("САДАКА", 512, 560);
+    g2.fillStyle = "#2a2118";
+    g2.font = "400 40px Helvetica, Arial, sans-serif";
+    const giveText = (GIVE.sadaqa || "Реквизиты скоро появятся здесь.").split("\n");
+    let gy = 442 - (Math.min(giveText.length, 2) - 1) * 52;
+    for (const ln of giveText.slice(0, 2)) {
+        g2.fillText(ln, 512, gy);
+        gy += 52;
+    }
+    const tex2 = new c.CanvasTexture(cv2);
+    tex2.colorSpace = c.SRGBColorSpace;
+    tex2.anisotropy = 8;
+    const inner = new c.Mesh(
+        new c.PlaneGeometry(.86, .54),
+        new c.MeshBasicMaterial({ map: tex2 })
+    );
+    inner.position.set(0, .40, -.554);
+    sadaqaGroup.add(inner);
+    sadaqaGroup.scale.setScalar(1.28);
+    window.__sadaqaInner = inner;
 }
 function toggleSadaqa() {
     if (!window.__sadaqaBox) return;
     sadaqaOpen = !sadaqaOpen;
-    gsap.to(sadaqaGroup.position, {
-        z: sadaqaOpen ? 1.25 : .1,
-        y: sadaqaOpen ? ue.rowLow + .9 : ue.rowLow,
-        duration: .9,
+    const g = sadaqaGroup;
+    // коробка подъезжает к зрителю и наклоняется: видно нутро и надпись на задней стенке
+    gsap.to(g.position, {
+        x: sadaqaOpen ? -.05 : 2.72,
+        z: sadaqaOpen ? 4.15 : .1,
+        y: sadaqaOpen ? 1.62 : ue.rowLow,
+        duration: .95,
         ease: "power2.inOut"
     });
-    gsap.to(sadaqaGroup.rotation, {
-        x: sadaqaOpen ? .45 : 0,
-        duration: .9,
+    gsap.to(g.scale, {
+        x: sadaqaOpen ? 2.05 : 1.28,
+        y: sadaqaOpen ? 2.05 : 1.28,
+        z: sadaqaOpen ? 2.05 : 1.28,
+        duration: .95,
+        ease: "power2.inOut"
+    });
+    gsap.to(g.rotation, {
+        x: sadaqaOpen ? .92 : 0,
+        duration: .95,
         ease: "power2.inOut"
     });
     if (window.__sadaqaLid) {
         gsap.to(window.__sadaqaLid.position, {
-            y: sadaqaOpen ? .98 : .78,
-            z: sadaqaOpen ? -.16 : 0,
+            y: sadaqaOpen ? 1.06 : .78,
+            z: sadaqaOpen ? -.42 : 0,
             duration: .8,
             ease: "power2.inOut"
         });
         gsap.to(window.__sadaqaLid.rotation, {
-            x: sadaqaOpen ? -.55 : 0,
+            x: sadaqaOpen ? -1.25 : 0,
             duration: .8,
             ease: "power2.inOut"
         });
     }
-    if (sadaqaOpen) {
-        showNote("САДАКА", GIVE.sadaqa || "Здесь скоро появятся реквизиты для садака.");
-    } else {
-        hideNote();
-    }
+    hideNote();
 }
 
 let clockOpen = false;
@@ -3533,18 +3639,48 @@ if (Ue && Ue.g) {
     face.rotation.y = Math.PI;
     Ue.g.add(face);
 }
+let clockSpinning = false;
+const clockSpin = { a: 0 };
 function toggleClock() {
-    if (!Ue || !Ue.g) return;
+    if (!Ue || !Ue.g || clockSpinning) return;
+    clockSpinning = true;
     clockOpen = !clockOpen;
-    gsap.to(Ue.g.rotation, {
-        y: clockOpen ? Math.PI : 0,
-        duration: 1.5,
-        ease: "power3.inOut"
-    });
+    const cw = new c.Vector3();
+    Ue.g.getWorldPosition(cw);
     if (clockOpen) {
-        showNote("А ты сегодня уже делал доброе дело?", GIVE.clock || "Здесь скоро появятся реквизиты для садака.");
-    } else {
+        // камера подлетает; часы крутятся три с половиной оборота
+        // и замирают задней стороной к экрану — там надпись
+        camZoom.target.copy(cw);
+        camZoom.from.copy(V.position);
+        camZoom.to.set(cw.x, cw.y + .02, cw.z + 2.1);
+        if (window.gsap) {
+            gsap.killTweensOf(camZoom);
+            gsap.to(camZoom, { p: 1, duration: 1.15, ease: "power2.inOut" });
+        } else {
+            camZoom.p = 1;
+        }
         hideNote();
+        gsap.to(clockSpin, {
+            a: Math.PI * 7,
+            duration: 2.2,
+            ease: "power3.inOut",
+            onUpdate() { Ue.g.rotation.y = clockSpin.a; },
+            onComplete() { clockSpinning = false; }
+        });
+    } else {
+        // ещё три с половиной оборота — снова циферблат к нам, камера назад
+        gsap.to(clockSpin, {
+            a: Math.PI * 14,
+            duration: 2.2,
+            ease: "power3.inOut",
+            onUpdate() { Ue.g.rotation.y = clockSpin.a; },
+            onComplete() {
+                Ue.g.rotation.y = 0;
+                clockSpin.a = 0;
+                clockSpinning = false;
+                releaseCamera();
+            }
+        });
     }
 }
 
@@ -3560,13 +3696,20 @@ Ke.addEventListener("click", e => {
     }
     if (window.__sadaqaBox && dRay.intersectObject(sadaqaGroup, true).length) {
         toggleSadaqa();
+        return;
+    }
+    // клик мимо — вернуть камеру на место
+    if (sadaqaOpen) {
+        toggleSadaqa();
+    } else if (clockOpen && !clockSpinning) {
+        toggleClock();
     }
 });
 
 Object.assign(window.__course, {
     sadaqaPos() {
         sadaqaGroup.updateMatrixWorld(true);
-        const v = new c.Vector3(0, .45, .62).applyMatrix4(sadaqaGroup.matrixWorld);
+        const v = new c.Vector3(0, .45, .35).applyMatrix4(sadaqaGroup.matrixWorld);
         v.project(V);
         return { x: (v.x * .5 + .5) * window.innerWidth, y: (-v.y * .5 + .5) * window.innerHeight };
     },
@@ -3581,6 +3724,9 @@ Object.assign(window.__course, {
     },
     clockAngle() {
         return +Ue.g.rotation.y.toFixed(2);
+    },
+    camP() {
+        return +camZoom.p.toFixed(2);
     }
 });
 
