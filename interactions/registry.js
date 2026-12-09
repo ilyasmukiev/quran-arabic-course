@@ -12,7 +12,7 @@ const t = [{
     summary: "Прошедшее время: одна форма для всех лиц.",
     category: "Урок · Прошедшее",
     description: "Прошедшее время: одна форма для всех лиц.",
-    loader: (e = "") => import("./lesson/index.js?v=1&n=1" + e)
+    loader: (e = "") => import("./lesson/index.js?v=2&n=1" + e)
 }, {
     id: "lesson-2",
     name: "Урок 2",
@@ -27,7 +27,7 @@ const t = [{
     summary: "Настоящее-будущее: يَكْتُبُ и частицы времени.",
     category: "Урок · Настоящее",
     description: "Настоящее-будущее: يَكْتُبُ и частицы времени.",
-    loader: (e = "") => import("./lesson/index.js?v=1&n=2" + e)
+    loader: (e = "") => import("./lesson/index.js?v=2&n=2" + e)
 }, {
     id: "lesson-3",
     name: "Урок 3",
@@ -42,7 +42,7 @@ const t = [{
     summary: "Отрицания: لَا, مَا, لَمْ.",
     category: "Урок · Отрицания",
     description: "Отрицания: لَا, مَا, لَمْ.",
-    loader: (e = "") => import("./lesson/index.js?v=1&n=3" + e)
+    loader: (e = "") => import("./lesson/index.js?v=2&n=3" + e)
 }, {
     id: "lesson-4",
     name: "Урок 4",
@@ -57,7 +57,7 @@ const t = [{
     summary: "Приказ и запрет: أُكْتُبْ и لَا تَكْتُبْ.",
     category: "Урок · Приказ",
     description: "Приказ и запрет: أُكْتُبْ и لَا تَكْتُبْ.",
-    loader: (e = "") => import("./lesson/index.js?v=1&n=4" + e)
+    loader: (e = "") => import("./lesson/index.js?v=2&n=4" + e)
 }, {
     id: "lesson-5",
     name: "Урок 5",
@@ -72,7 +72,7 @@ const t = [{
     summary: "Вопросы и كَانَ يَكْتُبُ — «писал тогда».",
     category: "Урок · Вопросы",
     description: "Вопросы и كَانَ يَكْتُبُ — «писал тогда».",
-    loader: (e = "") => import("./lesson/index.js?v=1&n=5" + e)
+    loader: (e = "") => import("./lesson/index.js?v=2&n=5" + e)
 }, {
     id: "lesson-6",
     name: "Урок 6",
@@ -87,7 +87,7 @@ const t = [{
     summary: "Предложение и идафа.",
     category: "Урок · Идафа",
     description: "Предложение и идафа.",
-    loader: (e = "") => import("./lesson/index.js?v=1&n=6" + e)
+    loader: (e = "") => import("./lesson/index.js?v=2&n=6" + e)
 }, {
     id: "lesson-7",
     name: "Урок 7",
@@ -102,6 +102,6 @@ const t = [{
     summary: "Как разобрать незнакомое слово.",
     category: "Урок · Разбор",
     description: "Как разобрать незнакомое слово.",
-    loader: (e = "") => import("./lesson/index.js?v=1&n=7" + e)
+    loader: (e = "") => import("./lesson/index.js?v=2&n=7" + e)
 }];
 export { t as interactions };

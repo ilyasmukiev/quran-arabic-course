@@ -7,7 +7,7 @@ import {
 } from "three/addons/utils/BufferGeometryUtils.js";
 import {
     interactions as Bn
-} from "./interactions/registry.js?v=92";
+} from "./interactions/registry.js?v=93";
 import {
     drawMark as ul,
     KINDS as Gi,
