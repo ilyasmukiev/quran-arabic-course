@@ -3417,12 +3417,12 @@ if (window.__sadaqaBox) {
     if (window.__sadaqaLid && window.__sadaqaLid.parent) window.__sadaqaLid.parent.remove(window.__sadaqaLid);
     if (window.__sadaqaSlot && window.__sadaqaSlot.parent) window.__sadaqaSlot.parent.remove(window.__sadaqaSlot);
     if (window.__sadaqaLabel && window.__sadaqaLabel.parent) window.__sadaqaLabel.parent.remove(window.__sadaqaLabel);
-    sadaqaGroup.position.set(2.72, ue.rowLow, .1);
+    sadaqaGroup.position.set(.9, ue.rowLow, .1);
     sadaqaGroup.scale.setScalar(1.28);
     le.add(sadaqaGroup);
 
     const mat = te("#c8b28d", .9, { map: Po, bumpMap: Po, bumpScale: .45 });
-    const BW = .92, BH = .6, BD = .8, T = .035;
+    const BW = .92, BH = .6, BD = .8, TW = .035;
     const wall = (w, h, d, x, y, z) => {
         const m = new c.Mesh(new c.BoxGeometry(w, h, d), mat);
         m.position.set(x, y, z);
@@ -3432,11 +3432,11 @@ if (window.__sadaqaBox) {
         return m;
     };
     const FRONT_H = BH * .56;
-    wall(BW, T, BD, 0, T / 2, 0);
-    wall(BW, BH, T, 0, BH / 2, -BD / 2 + T / 2);
-    wall(BW, FRONT_H, T, 0, FRONT_H / 2, BD / 2 - T / 2);
-    wall(T, BH, BD - 2 * T, -BW / 2 + T / 2, BH / 2, 0);
-    wall(T, BH, BD - 2 * T, BW / 2 - T / 2, BH / 2, 0);
+    wall(BW, TW, BD, 0, TW / 2, 0);
+    wall(BW, BH, TW, 0, BH / 2, -BD / 2 + TW / 2);
+    wall(BW, FRONT_H, TW, 0, FRONT_H / 2, BD / 2 - TW / 2);
+    wall(TW, BH, BD - 2 * TW, -BW / 2 + TW / 2, BH / 2, 0);
+    wall(TW, BH, BD - 2 * TW, BW / 2 - TW / 2, BH / 2, 0);
 
     // крышка на петле у задней стенки
     sadaqaLidPivot = new c.Group();
@@ -3493,58 +3493,70 @@ if (window.__sadaqaBox) {
     sadaqaGroup.add(sign);
     window.__sadaqaSign = sign;
 
-    // надпись на дне внутри коробки — её видно, когда крышка открыта
+    // лист бумаги с текстом: лежит на дне, при открытии вынимается
     const cv2 = document.createElement("canvas");
     cv2.width = 1024;
     cv2.height = 768;
     const g2 = cv2.getContext("2d");
-    g2.fillStyle = "#f0e6d0";
+    g2.fillStyle = "#f7efdc";
     g2.fillRect(0, 0, 1024, 768);
-    g2.strokeStyle = "rgba(138,106,46,.5)";
+    g2.strokeStyle = "rgba(138,106,46,.55)";
     g2.lineWidth = 8;
-    g2.strokeRect(16, 16, 992, 736);
+    g2.strokeRect(18, 18, 988, 732);
     g2.textAlign = "center";
     g2.fillStyle = "#6b4b1f";
     g2.font = "700 150px Georgia, 'Times New Roman', serif";
-    g2.fillText("САДАКА", 512, 235);
+    g2.fillText("САДАКА", 512, 240);
     g2.fillStyle = "#2a2118";
-    g2.font = "400 56px Helvetica, Arial, sans-serif";
+    g2.font = "400 58px Helvetica, Arial, sans-serif";
     const giveText = (GIVE.sadaqa || "Реквизиты скоро появятся здесь.").split(NL);
-    let gy = 360;
+    let gy = 380;
     for (const ln of giveText.slice(0, 5)) {
         g2.fillText(ln, 512, gy);
-        gy += 78;
+        gy += 82;
     }
     g2.fillStyle = "#8a6a2e";
     g2.font = "400 40px Helvetica, Arial, sans-serif";
-    g2.fillText("нажми на коробку, чтобы закрыть", 512, 700);
+    g2.fillText("нажми, чтобы убрать лист", 512, 700);
     const tex2 = new c.CanvasTexture(cv2);
     tex2.colorSpace = c.SRGBColorSpace;
     tex2.anisotropy = 8;
-    const inner = new c.Mesh(
-        new c.PlaneGeometry(BW - .16, BD - .16),
+    const paper = new c.Mesh(
+        new c.PlaneGeometry(.8, .58),
         new c.MeshBasicMaterial({ map: tex2 })
     );
-    inner.rotation.x = -Math.PI / 2;
-    inner.position.set(0, T + .004, 0);
-    sadaqaGroup.add(inner);
+    paper.rotation.x = -Math.PI / 2;
+    paper.position.set(0, TW + .012, 0);
+    sadaqaGroup.add(paper);
+    window.__sadaqaPaper = paper;
+    window.__sadaqaPaperRestY = TW + .012;
 }
+let sadaqaPaperOut = false;
 function toggleSadaqa() {
-    if (!sadaqaGroup || !sadaqaLidPivot) return;
+    if (!sadaqaGroup || !sadaqaLidPivot || !window.__sadaqaPaper) return;
     sadaqaOpen = !sadaqaOpen;
     const g = sadaqaGroup;
+    const paper = window.__sadaqaPaper;
     if (window.__sadaqaSign) window.__sadaqaSign.visible = !sadaqaOpen;
     if (sadaqaOpen) {
-        // коробка подлетает к зрителю и наклоняется: видно дно с надписью
-        gsap.to(g.position, { x: .1, y: 2.45, z: 4.25, duration: .95, ease: "power2.inOut" });
-        gsap.to(g.scale, { x: 1.72, y: 1.72, z: 1.72, duration: .95, ease: "power2.inOut" });
+        // коробка подлетает к зрителю, наклоняется, крышка открывается
+        gsap.to(g.position, { x: V.aspect < 1 ? -.6 : 0, y: 2.3, z: 4.1, duration: .95, ease: "power2.inOut" });
+        gsap.to(g.scale, { x: 1.45, y: 1.45, z: 1.45, duration: .95, ease: "power2.inOut" });
         gsap.to(g.rotation, { x: .62, duration: .95, ease: "power2.inOut" });
         gsap.to(sadaqaLidPivot.rotation, { x: -1.25, duration: .9, ease: "power2.inOut", delay: .12 });
+        // лист поднимается из коробки и встаёт лицом к зрителю
+        sadaqaPaperOut = true;
+        gsap.timeline({ delay: .75 })
+            .to(paper.position, { y: .82, z: .16, duration: .9, ease: "back.out(1.3)" })
+            .to(paper.rotation, { x: -.62, duration: .9, ease: "power2.inOut" }, "<0.05");
     } else {
-        gsap.to(g.position, { x: 2.72, y: ue.rowLow, z: .1, duration: .9, ease: "power2.inOut" });
-        gsap.to(g.scale, { x: 1.28, y: 1.28, z: 1.28, duration: .9, ease: "power2.inOut" });
-        gsap.to(g.rotation, { x: 0, duration: .9, ease: "power2.inOut" });
-        gsap.to(sadaqaLidPivot.rotation, { x: 0, duration: .7, ease: "power2.inOut" });
+        // лист убирается в коробку, потом коробка уезжает на полку
+        gsap.to(paper.rotation, { x: -Math.PI / 2, duration: .45, ease: "power2.in" });
+        gsap.to(paper.position, { y: window.__sadaqaPaperRestY, z: 0, duration: .45, ease: "power2.in" });
+        gsap.to(g.position, { x: .9, y: ue.rowLow, z: .1, duration: .9, delay: .18, ease: "power2.inOut" });
+        gsap.to(g.scale, { x: 1.28, y: 1.28, z: 1.28, duration: .9, delay: .18, ease: "power2.inOut" });
+        gsap.to(g.rotation, { x: 0, duration: .9, delay: .18, ease: "power2.inOut" });
+        gsap.to(sadaqaLidPivot.rotation, { x: 0, duration: .7, delay: .2, ease: "power2.inOut" });
     }
 }
 
@@ -3592,7 +3604,11 @@ function toggleClock() {
     if (clockOpen) {
         camZoom.target.copy(cw);
         camZoom.from.copy(V.position);
-        camZoom.to.set(cw.x, cw.y + .02, cw.z + 2.05);
+        // вписываем весь циферблат в кадр с запасом
+        const tanHalf = Math.tan(V.fov * Math.PI / 360);
+        const radius = (Ue.R || .5) * 1.35;
+        const dist = Math.max(2.4, radius / (tanHalf * Math.min(1, V.aspect)));
+        camZoom.to.set(cw.x, cw.y + .02, cw.z + dist);
         if (window.gsap) {
             gsap.killTweensOf(camZoom);
             gsap.to(camZoom, { p: 1, duration: 1.15, ease: "power2.inOut" });
@@ -3650,6 +3666,15 @@ Ke.addEventListener("click", e => {
     } else if (clockOpen && !clockBusy) {
         toggleClock();
     }
+});
+window.addEventListener("wheel", () => {
+    if (sadaqaOpen) toggleSadaqa();
+    else if (clockOpen && !clockBusy) toggleClock();
+}, { passive: true });
+window.addEventListener("keydown", e => {
+    if (e.key !== "Escape") return;
+    if (sadaqaOpen) toggleSadaqa();
+    else if (clockOpen && !clockBusy) toggleClock();
 });
 
 Object.assign(window.__course, {

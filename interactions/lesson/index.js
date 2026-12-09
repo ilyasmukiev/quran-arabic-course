@@ -51,8 +51,10 @@ body.is-in .lsn-top{padding-right:52px}
 .lsn-tab.on{background:#FDF7E7;border-color:#D8C9AA;color:#2A2118}
 .lsn-pane{flex:1;min-height:0;display:flex;flex-direction:column;padding-top:10px}
 .lsn-pane[hidden]{display:none}
-.lsn-video{justify-content:center}
-.lsn-video video{width:100%;aspect-ratio:16/9;background:#0d0906;border-radius:8px;display:block;box-shadow:0 8px 18px rgba(0,0,0,.22)}
+.lsn-video{justify-content:flex-start;overflow:hidden}
+.lsn-video .video-box{width:100%;max-height:100%;display:flex;justify-content:center;min-height:0}
+.lsn-video video{width:100%;max-width:100%;max-height:calc(100% - 0px);aspect-ratio:16/9;background:#0d0906;border-radius:8px;display:block;box-shadow:0 8px 18px rgba(0,0,0,.22);object-fit:contain}
+@media (min-aspect-ratio: 16/10){.lsn-video video{width:auto;height:100%;max-width:100%}}
 .lsn-note{margin-top:10px;font-size:12px;color:#7A6752;line-height:1.5;background:rgba(255,255,255,.35);
   border:1px dashed #D2C3A2;border-radius:8px;padding:8px 10px}
 .lsn-hint{font-size:12px;line-height:1.5;color:#2A2118;background:#F5E9C9;border:1px solid #E2D0A4;border-radius:8px;padding:8px 10px;margin-bottom:8px}
@@ -151,7 +153,7 @@ export function mount(el, { onClose } = {}) {
       <button type="button" class="lsn-tab on" data-tab="h">Задание</button>
     </div>
     <div class="lsn-pane lsn-video" hidden>
-      <video controls playsinline preload="none"></video>
+      <div class="video-box"><video controls playsinline preload="none"></video></div>
       <div class="lsn-note">Смотри урок целиком. Потом открой «Задание»: последний столбец закрыт, пока не нажмёшь на него. Зажал — держится, пока держишь, и ещё 15 секунд.</div>
     </div>
     <div class="lsn-pane lsn-task">
