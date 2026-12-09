@@ -4,60 +4,97 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
 <title>Арабский язык Корана</title>
-<meta name="theme-color" content="#F6F1E6">
+<meta name="theme-color" content="#241C13">
 <link rel="stylesheet" href="app.css">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
-<div id="app">
-  <!-- Шапка -->
-  <header class="topbar" id="topbar">
-    <button class="icon-btn" id="backBtn" hidden aria-label="Назад">‹</button>
-    <div class="brand">
-      <div class="brand-ar" lang="ar" dir="rtl">اَلْعَرَبِيَّة</div>
-      <div class="brand-ru">Арабский язык Корана</div>
-    </div>
-    <div class="spacer"></div>
-  </header>
+<div class="room" id="room">
 
-  <!-- ЭКРАН 1: список уроков -->
-  <main id="screen-lessons" class="screen">
-    <div class="intro">
-      <p class="lead">Учимся <b>понимать</b> грамматику, а не переводить слова.</p>
-      <p class="sub">7 коротких уроков по 5–7 минут.</p>
-    </div>
-    <div id="lessonList" class="lesson-list">
-      <div class="skeleton"></div>
-      <div class="skeleton"></div>
-      <div class="skeleton"></div>
-    </div>
-    <button class="ghost-btn" id="courseMapBtn">Карта всего курса</button>
-    <div class="footer-note">اَلْحَمْدُ لِلَّهِ · курс для себя и отца</div>
-  </main>
-
-  <!-- ЭКРАН 2: урок -->
-  <main id="screen-lesson" class="screen" hidden>
-    <div class="lesson-head">
-      <h1 id="lessonTitle">Урок</h1>
+  <!-- стена -->
+  <div class="wall">
+    <!-- часы -->
+    <div class="clock" id="clock" aria-hidden="true">
+      <div class="clock-face">
+        <i class="hand h-hour" id="hHour"></i>
+        <i class="hand h-min" id="hMin"></i>
+        <i class="hand h-sec" id="hSec"></i>
+        <i class="cap"></i>
+      </div>
     </div>
 
-    <div class="tabs" role="tablist">
-      <button class="tab active" data-tab="video" role="tab">Видео</button>
-      <button class="tab" data-tab="homework" role="tab">Задание</button>
-      <button class="tab" data-tab="map" role="tab">Карта</button>
+    <!-- окно -->
+    <div class="window sky-day" id="windowEl" aria-hidden="true">
+      <div class="window-sky"><i class="sun"></i><div class="stars"></div></div>
+      <i class="frame-v"></i><i class="frame-h"></i>
+      <div class="sill"></div>
     </div>
 
-    <!-- Видео -->
+    <!-- лампа -->
+    <div class="lamp" id="lamp" role="button" tabindex="0" aria-label="Включить или выключить лампу">
+      <i class="lamp-cordline"></i>
+      <i class="lamp-shade"></i>
+      <i class="lamp-bulb"></i>
+      <i class="lamp-pull"><b></b></i>
+      <div class="lamp-glow"></div>
+    </div>
+
+    <!-- постер -->
+    <div class="poster" id="poster" aria-hidden="true">
+      <span class="poster-ar" lang="ar" dir="rtl">اَلْعِلْم</span>
+      <span class="poster-ru">знание</span>
+    </div>
+  </div>
+
+  <!-- полка -->
+  <div class="bookcase">
+    <div class="top-surface">
+      <div class="passed-stack" id="passedStack"></div>
+      <div class="surface-hint" id="passedHint">Нажми на книгу — откроется урок</div>
+    </div>
+    <div class="compartment">
+      <div class="future-row" id="futureRow"></div>
+      <div class="shelf-floor"></div>
+    </div>
+    <div class="legs"><i></i><i></i></div>
+  </div>
+
+  <!-- пол -->
+  <div class="floor">
+    <div class="rug">
+      <div class="rug-border">
+        <span class="rug-ar" lang="ar" dir="rtl">اَلْعَرَبِيَّة</span>
+        <span class="rug-ru">Арабский язык Корана · 7 уроков</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- раскрытая книга -->
+<div class="book-overlay" id="bookOverlay" hidden>
+  <div class="book-paper" id="bookPaper">
+    <header class="book-head">
+      <div class="book-title" id="bookTitle">Урок</div>
+      <div class="book-actions">
+        <button class="pass-btn" id="passBtn">Прошёл урок ✓</button>
+        <button class="close-btn" id="closeBtn" aria-label="Закрыть книгу">×</button>
+      </div>
+    </header>
+
+    <nav class="book-tabs" id="bookTabs">
+      <button class="btab active" data-tab="video">Видео</button>
+      <button class="btab" data-tab="homework">Задание</button>
+      <button class="btab" data-tab="map">Карта</button>
+    </nav>
+
     <section id="tab-video" class="tab-panel">
       <div class="video-wrap" id="videoWrap">
         <div class="video-placeholder">Загрузка видео…</div>
       </div>
-      <div class="lesson-note">
-        Смотри урок целиком. Потом открой «Задание» и закрой последний столбец руками.
-      </div>
+      <div class="lesson-note">Смотри урок целиком. Потом открой «Задание» и закрой последний столбец руками.</div>
     </section>
 
-    <!-- Задание -->
     <section id="tab-homework" class="tab-panel" hidden>
       <div class="hw-top">
         <div class="hw-how" id="hwHow"></div>
@@ -66,30 +103,29 @@
       <div class="progressbar"><div id="hwProgress"></div></div>
       <div class="hw-hint" id="hwHint"></div>
       <div class="hw-table" id="hwTable"></div>
-      <div class="hw-done" id="hwDone" hidden>
-        <div class="big-ayah" lang="ar" dir="rtl">اَلْحَمْدُ لِلَّهِ</div>
-        <p>Все 200 превращений пройдены.</p>
-      </div>
     </section>
 
-    <!-- Карта -->
     <section id="tab-map" class="tab-panel" hidden>
       <div class="map-wrap" id="mapWrap"></div>
     </section>
-  </main>
 
-  <!-- Модалка карты курса -->
-  <div class="modal" id="mapModal" hidden>
-    <div class="modal-bg"></div>
-    <div class="modal-body">
-      <button class="modal-close" id="mapClose">Закрыть</button>
-      <img id="courseMapImg" alt="Карта курса">
-    </div>
+    <footer class="book-foot">
+      <button class="pass-btn wide" id="passBtn2">Прошёл урок ✓</button>
+    </footer>
   </div>
-
-  <!-- Тост -->
-  <div class="toast" id="toast" hidden></div>
 </div>
+
+<!-- карта на весь экран -->
+<div class="modal" id="mapModal" hidden>
+  <div class="modal-bg"></div>
+  <div class="modal-body">
+    <button class="modal-close" id="mapClose">Закрыть</button>
+    <img id="courseMapImg" alt="Карта урока">
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
 <script src="app.js"></script>
 </body>
 </html>
