@@ -3540,7 +3540,7 @@ function toggleSadaqa() {
     if (window.__sadaqaSign) window.__sadaqaSign.visible = !sadaqaOpen;
     if (sadaqaOpen) {
         // коробка подлетает к зрителю, наклоняется, крышка открывается
-        gsap.to(g.position, { x: V.aspect < 1 ? .15 : 0, y: 2.3, z: 4.1, duration: .95, ease: "power2.inOut" });
+        gsap.to(g.position, { x: V.aspect < 1 ? 2.0 : 0, y: 2.3, z: 4.1, duration: .95, ease: "power2.inOut" });
         gsap.to(g.scale, { x: 1.45, y: 1.45, z: 1.45, duration: .95, ease: "power2.inOut" });
         gsap.to(g.rotation, { x: .62, duration: .95, ease: "power2.inOut" });
         gsap.to(sadaqaLidPivot.rotation, { x: -1.25, duration: .9, ease: "power2.inOut", delay: .12 });
