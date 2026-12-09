@@ -3417,7 +3417,7 @@ if (window.__sadaqaBox) {
     if (window.__sadaqaLid && window.__sadaqaLid.parent) window.__sadaqaLid.parent.remove(window.__sadaqaLid);
     if (window.__sadaqaSlot && window.__sadaqaSlot.parent) window.__sadaqaSlot.parent.remove(window.__sadaqaSlot);
     if (window.__sadaqaLabel && window.__sadaqaLabel.parent) window.__sadaqaLabel.parent.remove(window.__sadaqaLabel);
-    sadaqaGroup.position.set(2.69, ue.rowLow, .1);
+    sadaqaGroup.position.set(.3, ue.rowLow, .1);
     sadaqaGroup.scale.setScalar(1.28);
     le.add(sadaqaGroup);
 
@@ -3553,7 +3553,7 @@ function toggleSadaqa() {
         // лист убирается в коробку, потом коробка уезжает на полку
         gsap.to(paper.rotation, { x: -Math.PI / 2, duration: .45, ease: "power2.in" });
         gsap.to(paper.position, { y: window.__sadaqaPaperRestY, z: 0, duration: .45, ease: "power2.in" });
-        gsap.to(g.position, { x: 2.69, y: ue.rowLow, z: .1, duration: .9, delay: .18, ease: "power2.inOut" });
+        gsap.to(g.position, { x: .3, y: ue.rowLow, z: .1, duration: .9, delay: .18, ease: "power2.inOut" });
         gsap.to(g.scale, { x: 1.28, y: 1.28, z: 1.28, duration: .9, delay: .18, ease: "power2.inOut" });
         gsap.to(g.rotation, { x: 0, duration: .9, delay: .18, ease: "power2.inOut" });
         gsap.to(sadaqaLidPivot.rotation, { x: 0, duration: .7, delay: .2, ease: "power2.inOut" });
