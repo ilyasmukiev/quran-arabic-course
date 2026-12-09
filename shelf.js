@@ -1525,23 +1525,19 @@ za(ue.left + .04, Ca - .05, ue.rowHigh);
     for (let f = 0; f < 16; f++) K()
 }
 za(1.38, 1.98, ue.rowLow, {
-    lean: !0
-}), Aa(.95, .8, 1.2, te("#8b8272", .85, {
+    lean: !1
+}), window.__sadaqaBox = Aa(.95, .8, 1.2, te("#8b8272", .85, {
     map: Po,
     bumpMap: Po,
     bumpScale: .5
-}), 2.72, ue.rowLow + .4, .1), Aa(.99, .2, 1.24, te("#7b7263", .85, {
+}), 2.72, ue.rowLow + .4, .1), window.__sadaqaLid = Aa(.99, .2, 1.24, te("#7b7263", .85, {
     map: Po,
     bumpMap: Po,
     bumpScale: .5
-}), 2.72, ue.rowLow + .78, .1);
-{
-    pe(.36, .17, .014, te("#8f7338", .34, {
-        metalness: .35
-    }), 2.72, ue.rowLow + .4, .705, void 0, .006);
-    const e = new c.Mesh(new c.PlaneGeometry(.3, .11), te("#a39a87", .9));
-    e.position.set(2.72, ue.rowLow + .4, .713), le.add(e)
-}
+}), 2.72, ue.rowLow + .78, .1), window.__sadaqaSlot = pe(.36, .17, .014, te("#8f7338", .34, {
+    metalness: .35
+}), 2.72, ue.rowLow + .4, .705, void 0, .006), window.__sadaqaLabel = new c.Mesh(new c.PlaneGeometry(.3, .11), te("#a39a87", .9));
+window.__sadaqaLabel.position.set(2.72, ue.rowLow + .4, .713), le.add(window.__sadaqaLabel);
 const Ie = new c.Group;
 Ie.position.set(-.55, 13, 2.9), le.add(Ie);
 const an = 6.55;
@@ -3315,6 +3311,9 @@ window.addEventListener("pointermove", e => {
             Math.max(.25, Math.min(3.6, dTmp.y)),
             Math.max(-.4, Math.min(2.4, dTmp.z))
         );
+        // книга ложится тем сильнее, чем ниже её несут
+        const kn = Math.max(0, Math.min(1, (1.95 - s.dragPos.y) / .8));
+        s.brz = (Math.PI / 2) * (kn * kn * (3 - 2 * kn));
     }
 });
 function courseDrop() {
@@ -3359,6 +3358,230 @@ window.addEventListener("pointerup", () => {
 });
 window.addEventListener("pointercancel", () => {
     if (dragState.b) courseDrop();
+});
+
+/* === коробка «САДАКА» и часы с добрым делом === */
+// Реквизиты вписать сюда, когда будут: обычный текст, можно с телефона скопировать.
+const GIVE = {
+    sadaqa: "",
+    clock: ""
+};
+
+let noteEl = null;
+function showNote(title, text) {
+    if (!noteEl) {
+        noteEl = document.createElement("div");
+        noteEl.id = "courseNote";
+        noteEl.style.cssText =
+            "position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:40;" +
+            "width:min(86vw,380px);background:#f3ead6;color:#2a2118;border:1px solid #cdbb98;" +
+            "border-radius:14px;padding:16px 18px 14px;box-shadow:0 14px 44px rgba(0,0,0,.5);" +
+            "font-family:Georgia,'Times New Roman',serif;text-align:center;cursor:pointer;";
+        noteEl.addEventListener("pointerdown", e => e.stopPropagation());
+        noteEl.addEventListener("click", e => {
+            e.stopPropagation();
+            hideNote();
+        });
+        document.body.appendChild(noteEl);
+    }
+    noteEl.innerHTML =
+        '<div style="font-size:10px;letter-spacing:.22em;color:#8a6a2e;margin-bottom:6px"></div>' +
+        '<div style="font-size:20px;font-weight:700;margin-bottom:8px"></div>' +
+        '<div style="font-size:13.5px;line-height:1.5;color:#5a4a36;white-space:pre-line"></div>' +
+        '<div style="font-size:10px;color:#a08d6d;margin-top:10px">нажми, чтобы закрыть</div>';
+    const k = noteEl.children;
+    k[0].textContent = "АРАБСКИЙ ЯЗЫК КОРАНА";
+    k[1].textContent = title;
+    k[2].textContent = text;
+    noteEl.style.display = "block";
+}
+function hideNote() {
+    if (noteEl) noteEl.style.display = "none";
+}
+
+let sadaqaOpen = false;
+const sadaqaGroup = new c.Group();
+if (window.__sadaqaBox) {
+    const box = window.__sadaqaBox;
+    const lid = window.__sadaqaLid;
+    const slot = window.__sadaqaSlot;
+    const label = window.__sadaqaLabel;
+    sadaqaGroup.position.set(2.72, ue.rowLow, .1);
+    le.add(sadaqaGroup);
+    sadaqaGroup.add(box);
+    box.position.set(0, .4, 0);
+    if (lid) {
+        sadaqaGroup.add(lid);
+        lid.position.set(0, .78, 0);
+    }
+    if (slot) {
+        sadaqaGroup.add(slot);
+        slot.position.set(0, .4, .605);
+    }
+    if (label) {
+        sadaqaGroup.add(label);
+        label.position.set(0, .4, .613);
+    }
+    const cv = document.createElement("canvas");
+    cv.width = 512;
+    cv.height = 216;
+    const g = cv.getContext("2d");
+    g.clearRect(0, 0, 512, 216);
+    g.fillStyle = "#efe6cf";
+    if (g.roundRect) {
+        g.beginPath();
+        g.roundRect(8, 8, 496, 200, 18);
+        g.fill();
+    } else {
+        g.fillRect(8, 8, 496, 200);
+    }
+    g.strokeStyle = "#b9a987";
+    g.lineWidth = 4;
+    if (g.roundRect) {
+        g.beginPath();
+        g.roundRect(8, 8, 496, 200, 18);
+        g.stroke();
+    } else {
+        g.strokeRect(8, 8, 496, 200);
+    }
+    g.fillStyle = "#6b4b1f";
+    g.textBaseline = "middle";
+    g.font = "700 84px Georgia, 'Times New Roman', serif";
+    const word = "САДАКА";
+    let total = 0;
+    for (const ch of word) total += g.measureText(ch).width + 8;
+    total -= 8;
+    let x = 256 - total / 2;
+    g.textAlign = "left";
+    for (const ch of word) {
+        g.fillText(ch, x, 98);
+        x += g.measureText(ch).width + 8;
+    }
+    g.textAlign = "center";
+    g.fillStyle = "#8a6a2e";
+    g.font = "400 28px Helvetica, Arial, sans-serif";
+    g.fillText("нажми", 256, 172);
+    const tex = new c.CanvasTexture(cv);
+    tex.colorSpace = c.SRGBColorSpace;
+    tex.anisotropy = 8;
+    const sign = new c.Mesh(new c.PlaneGeometry(.62, .26), new c.MeshBasicMaterial({ map: tex, transparent: true }));
+    sign.position.set(0, .68, .603);
+    sadaqaGroup.add(sign);
+}
+function toggleSadaqa() {
+    if (!window.__sadaqaBox) return;
+    sadaqaOpen = !sadaqaOpen;
+    gsap.to(sadaqaGroup.position, {
+        z: sadaqaOpen ? 1.25 : .1,
+        y: sadaqaOpen ? ue.rowLow + .9 : ue.rowLow,
+        duration: .9,
+        ease: "power2.inOut"
+    });
+    gsap.to(sadaqaGroup.rotation, {
+        x: sadaqaOpen ? .45 : 0,
+        duration: .9,
+        ease: "power2.inOut"
+    });
+    if (window.__sadaqaLid) {
+        gsap.to(window.__sadaqaLid.position, {
+            y: sadaqaOpen ? .98 : .78,
+            z: sadaqaOpen ? -.16 : 0,
+            duration: .8,
+            ease: "power2.inOut"
+        });
+        gsap.to(window.__sadaqaLid.rotation, {
+            x: sadaqaOpen ? -.55 : 0,
+            duration: .8,
+            ease: "power2.inOut"
+        });
+    }
+    if (sadaqaOpen) {
+        showNote("САДАКА", GIVE.sadaqa || "Здесь скоро появятся реквизиты для садака.");
+    } else {
+        hideNote();
+    }
+}
+
+let clockOpen = false;
+if (Ue && Ue.g) {
+    const cv = document.createElement("canvas");
+    cv.width = 1024;
+    cv.height = 1024;
+    const g = cv.getContext("2d");
+    g.clearRect(0, 0, 1024, 1024);
+    g.fillStyle = "#efe6cf";
+    g.beginPath();
+    g.arc(512, 512, 500, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = "rgba(138,106,46,.5)";
+    g.lineWidth = 10;
+    g.beginPath();
+    g.arc(512, 512, 496, 0, Math.PI * 2);
+    g.stroke();
+    g.fillStyle = "#2a2118";
+    g.textAlign = "center";
+    g.font = "700 66px Georgia, 'Times New Roman', serif";
+    ["А ТЫ СЕГОДНЯ", "УЖЕ ДЕЛАЛ", "ДОБРОЕ ДЕЛО?"].forEach((s, i) => g.fillText(s, 512, 300 + i * 92));
+    g.fillStyle = "#8a6a2e";
+    g.font = "400 38px Helvetica, Arial, sans-serif";
+    g.fillText("реквизиты скоро", 512, 700);
+    const tex = new c.CanvasTexture(cv);
+    tex.colorSpace = c.SRGBColorSpace;
+    tex.anisotropy = 8;
+    const face = new c.Mesh(new c.CircleGeometry(Ue.R * .95, 64), new c.MeshBasicMaterial({ map: tex, transparent: true }));
+    face.position.set(0, Ue.cy, -.0624);
+    face.rotation.y = Math.PI;
+    Ue.g.add(face);
+}
+function toggleClock() {
+    if (!Ue || !Ue.g) return;
+    clockOpen = !clockOpen;
+    gsap.to(Ue.g.rotation, {
+        y: clockOpen ? Math.PI : 0,
+        duration: 1.5,
+        ease: "power3.inOut"
+    });
+    if (clockOpen) {
+        showNote("А ты сегодня уже делал доброе дело?", GIVE.clock || "Здесь скоро появятся реквизиты для садака.");
+    } else {
+        hideNote();
+    }
+}
+
+/* клики по коробке и часам */
+Ke.addEventListener("click", e => {
+    if (window.__dragJustEnded && performance.now() - window.__dragJustEnded < 400) return;
+    if (oe || D || N || Le || G) return;
+    dPtr.set(e.clientX / window.innerWidth * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+    dRay.setFromCamera(dPtr, V);
+    if (Ue && Ue.parts && dRay.intersectObjects(Ue.parts, false).length) {
+        toggleClock();
+        return;
+    }
+    if (window.__sadaqaBox && dRay.intersectObject(sadaqaGroup, true).length) {
+        toggleSadaqa();
+    }
+});
+
+Object.assign(window.__course, {
+    sadaqaPos() {
+        sadaqaGroup.updateMatrixWorld(true);
+        const v = new c.Vector3(0, .45, .62).applyMatrix4(sadaqaGroup.matrixWorld);
+        v.project(V);
+        return { x: (v.x * .5 + .5) * window.innerWidth, y: (-v.y * .5 + .5) * window.innerHeight };
+    },
+    sadaqaState() {
+        return { open: sadaqaOpen, z: +sadaqaGroup.position.z.toFixed(2) };
+    },
+    clockPos() {
+        const v = new c.Vector3();
+        Ue.g.getWorldPosition(v);
+        v.project(V);
+        return { x: (v.x * .5 + .5) * window.innerWidth, y: (-v.y * .5 + .5) * window.innerHeight };
+    },
+    clockAngle() {
+        return +Ue.g.rotation.y.toFixed(2);
+    }
 });
 
 const yr = [...wt.querySelectorAll("i")],
