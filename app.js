@@ -1,4 +1,6 @@
-/* Курс «Арабский язык Корана» — комната с полкой, книги-уроки. */
+/* Курс «Арабский язык Корана» — 3D-комната с книгами-уроками. */
+import { Room3D } from "./room3d.js";
+
 (() => {
   "use strict";
 
@@ -7,9 +9,9 @@
     tg.ready();
     tg.expand();
     try {
-      tg.setHeaderColor("#241C13");
-      tg.setBackgroundColor("#241C13");
-      tg.setBottomBarColor && tg.setBottomBarColor("#241C13");
+      tg.setHeaderColor("#14100B");
+      tg.setBackgroundColor("#14100B");
+      tg.setBottomBarColor && tg.setBottomBarColor("#14100B");
     } catch (e) {}
   }
 
@@ -21,7 +23,6 @@
     return n;
   };
 
-  // ---------- хранилище ----------
   const store = {
     get(key, def = null) {
       try {
@@ -31,9 +32,6 @@
     },
     set(key, val) {
       try { localStorage.setItem("arabic." + key, String(val)); } catch (e) {}
-      if (tg && tg.CloudStorage) {
-        try { tg.CloudStorage.setItem("arabic." + key, String(val)); } catch (e) {}
-      }
     },
   };
 
@@ -48,96 +46,6 @@
     toastTimer = setTimeout(() => { t.hidden = true; }, 2100);
   }
 
-  // ---------- часы: настоящее время ----------
-  function tickClock() {
-    const d = new Date();
-    const sec = d.getSeconds();
-    const min = d.getMinutes() + sec / 60;
-    const hr = (d.getHours() % 12) + min / 60;
-    const hh = $("#hHour"), hm = $("#hMin"), hs = $("#hSec");
-    if (hh) hh.style.transform = `rotate(${hr * 30}deg)`;
-    if (hm) hm.style.transform = `rotate(${min * 6}deg)`;
-    if (hs) hs.style.transform = `rotate(${sec * 6}deg)`;
-  }
-  tickClock();
-  setInterval(tickClock, 1000);
-
-  // ---------- окно: небо по времени ----------
-  function setSky() {
-    const w = $("#windowEl");
-    if (!w) return;
-    const h = new Date().getHours();
-    let cls = "sky-day";
-    if (h >= 20 || h < 6) cls = "sky-night";
-    else if (h >= 17) cls = "sky-dusk";
-    else if (h < 8) cls = "sky-dusk";
-    w.classList.remove("sky-day", "sky-dusk", "sky-night");
-    w.classList.add(cls);
-  }
-  setSky();
-
-  // ---------- лампа ----------
-  const room = $("#room");
-  if (store.get("lamp", "on") === "off") room.classList.add("lamp-off");
-  function toggleLamp() {
-    const off = room.classList.toggle("lamp-off");
-    store.set("lamp", off ? "off" : "on");
-    if (tg && tg.HapticFeedback) {
-      try { tg.HapticFeedback.impactOccurred("light"); } catch (e) {}
-    }
-  }
-  const lamp = $("#lamp");
-  if (lamp) {
-    lamp.addEventListener("click", toggleLamp);
-    lamp.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleLamp(); }
-    });
-  }
-
-  // постер отодвигается от курсора — как в оригинале
-  const poster = $("#poster");
-  if (poster && window.matchMedia("(hover: hover)").matches) {
-    document.addEventListener("pointermove", (e) => {
-      const r = poster.getBoundingClientRect();
-      const cx = r.left + r.width / 2;
-      const cy = r.top + r.height / 2;
-      const dx = e.clientX - cx;
-      const dy = e.clientY - cy;
-      const dist = Math.hypot(dx, dy);
-      if (dist < 260) {
-        const force = (260 - dist) / 260;
-        poster.style.transform =
-          `translate(${(-dx / 26) * force}px, ${(-dy / 26) * force}px) rotate(-2deg)`;
-      } else {
-        poster.style.transform = "";
-      }
-    });
-  }
-
-  // ---------- книга-библиотека ----------
-  const COLORS = [
-    ["#7A4A3A", "#5E3629"],
-    ["#4F6B5D", "#3A5145"],
-    ["#A8792F", "#855D20"],
-    ["#5E4557", "#463343"],
-    ["#3E4E66", "#2E3B4F"],
-    ["#6E6A3C", "#525030"],
-    ["#8A5A3C", "#6B432B"],
-  ];
-
-  function passedList() {
-    try { return JSON.parse(store.get("passed", "[]")) || []; } catch (e) { return []; }
-  }
-  function isPassed(n) { return passedList().includes(n); }
-  function markPassed(n) {
-    const list = passedList();
-    if (!list.includes(n)) {
-      list.push(n);
-      store.set("passed", JSON.stringify(list));
-    }
-  }
-
-  // короткие подписи на корешках — длинные названия не влезают
   const SPINE = {
     1: "прошедшее",
     2: "настоящее",
@@ -153,81 +61,20 @@
     return (parts[1] || parts[0] || "").trim();
   }
 
-  function makeVerticalBook(L) {
-    const i = (L.n - 1) % COLORS.length;
-    const [c1, c2] = COLORS[i];
-    const h = 118 + ((L.n * 37) % 44); // 118..162
-    const tilt = ((L.n * 7) % 5) - 2;   // -2..2
-    const b = el("button", "v-book");
-    b.type = "button";
-    b.style.setProperty("--c1", c1);
-    b.style.setProperty("--c2", c2);
-    b.style.setProperty("--h", h + "px");
-    b.style.setProperty("--tilt", tilt + "deg");
-    b.style.animationDelay = (L.n * 40) + "ms";
-    b.setAttribute("aria-label", "Урок " + L.n + ": " + shortTitle(L.title));
-    b.appendChild(el("span", "v-num", String(L.n)));
-    b.appendChild(el("span", "v-title", SPINE[L.n] || shortTitle(L.title)));
-    b.addEventListener("click", () => openLesson(L.n));
-    return b;
+  function passedList() {
+    try { return JSON.parse(store.get("passed", "[]")) || []; } catch (e) { return []; }
   }
-
-  function makeFlatBook(L) {
-    const i = (L.n - 1) % COLORS.length;
-    const [c1, c2] = COLORS[i];
-    const tilt = ((L.n * 5) % 3) - 1; // -1..1
-    const b = el("button", "flat-book");
-    b.type = "button";
-    b.style.setProperty("--c1", c1);
-    b.style.setProperty("--c2", c2);
-    b.style.setProperty("--tilt", tilt + "deg");
-    b.setAttribute("aria-label", "Урок " + L.n + " пройден: " + shortTitle(L.title));
-    b.appendChild(el("span", "f-num", "Урок " + L.n));
-    b.appendChild(el("span", "f-title", shortTitle(L.title)));
-    b.appendChild(el("span", "f-check", "✓"));
-    b.addEventListener("click", () => openLesson(L.n));
-    return b;
+  function isPassed(n) { return passedList().includes(n); }
+  function markPassed(n) {
+    const list = passedList();
+    if (!list.includes(n)) {
+      list.push(n);
+      store.set("passed", JSON.stringify(list));
+    }
   }
 
   let lessonsCache = null;
-
-  function renderShelf() {
-    if (!lessonsCache) return;
-    const future = $("#futureRow");
-    const passed = $("#passedStack");
-    const hint = $("#passedHint");
-    future.innerHTML = "";
-    passed.innerHTML = "";
-
-    const done = passedList();
-    const notPassed = lessonsCache.filter(L => !done.includes(L.n));
-    const wasPassed = lessonsCache.filter(L => done.includes(L.n)).sort((a, b) => a.n - b.n);
-
-    if (notPassed.length === 0) {
-      const msg = el("div", "v-empty", "Все уроки пройдены");
-      msg.style.cssText = "align-self:center;margin:auto;font-size:12px;color:rgba(246,237,216,.4);letter-spacing:.05em";
-      future.appendChild(msg);
-    } else {
-      notPassed.forEach(L => future.appendChild(makeVerticalBook(L)));
-    }
-
-    wasPassed.forEach(L => passed.appendChild(makeFlatBook(L)));
-
-    if (hint) {
-      hint.style.opacity = wasPassed.length ? "0" : "1";
-    }
-  }
-
-  async function loadLessons() {
-    try {
-      const r = await fetch("lessons.json", { cache: "no-store" });
-      const d = await r.json();
-      lessonsCache = d.lessons;
-      renderShelf();
-    } catch (e) {
-      $("#futureRow").appendChild(el("div", "surface-hint", "Не удалось загрузить уроки"));
-    }
-  }
+  let room = null;
 
   // ---------- открытая книга ----------
   let current = { n: 0 };
@@ -238,7 +85,6 @@
     $("#bookTitle").textContent = "Урок " + n + (meta ? " · " + shortTitle(meta.title) : "");
     updatePassButtons();
 
-    // видео
     const vw = $("#videoWrap");
     vw.innerHTML = '<div class="video-placeholder">Загрузка видео…</div>';
     const video = document.createElement("video");
@@ -252,7 +98,6 @@
     vw.innerHTML = "";
     vw.appendChild(video);
 
-    // карта
     const mw = $("#mapWrap");
     mw.innerHTML = "";
     const mapImg = el("img");
@@ -261,10 +106,8 @@
     mapImg.loading = "lazy";
     mw.appendChild(mapImg);
 
-    // вкладки
     switchTab("video");
 
-    // задание
     $("#hwTable").innerHTML = "";
     $("#hwHint").innerHTML = "";
     $("#hwHow").textContent = "";
@@ -288,6 +131,7 @@
     const vid = $("#videoWrap video");
     if (vid) vid.pause();
     $("#bookOverlay").hidden = true;
+    if (room) room.releaseBook();
     if (tg && tg.BackButton) {
       try { tg.BackButton.hide(); } catch (e) {}
     }
@@ -298,13 +142,14 @@
     try { tg.BackButton.onClick(closeBook); } catch (e) {}
   }
 
-  // проход урока: книга переезжает на полку «пройдено»
   function passLesson() {
     const n = current.n;
     if (!n) return;
     markPassed(n);
     closeBook();
-    renderShelf();
+    if (room) {
+      try { room.setPassed(passedList(), n); } catch (e) {}
+    }
     updatePassButtons();
     toast("Урок " + n + " — на полке пройденных");
     if (tg && tg.HapticFeedback) {
@@ -338,11 +183,6 @@
   }
   tabs.forEach(t => t.addEventListener("click", () => switchTab(t.dataset.tab)));
 
-  // ---------- карта курса ----------
-  $("#courseMapBtn") && $("#courseMapBtn").addEventListener("click", () => {
-    $("#courseMapImg").src = "map/course.png";
-    $("#mapModal").hidden = false;
-  });
   $("#mapClose").addEventListener("click", () => { $("#mapModal").hidden = true; });
   $("#mapModal").querySelector(".modal-bg").addEventListener("click", () => { $("#mapModal").hidden = true; });
 
@@ -543,12 +383,52 @@
     reveal.addEventListener("contextmenu", (e) => e.preventDefault());
   }
 
+  // ---------- подстраховка без WebGL ----------
+  function fallbackLessons(lessons) {
+    $("#noWebgl").hidden = false;
+    const list = $("#fallbackList");
+    list.hidden = false;
+    list.innerHTML = "";
+    for (const L of lessons) {
+      const b = el("button", "fb-item", "Урок " + L.n + " · " + shortTitle(L.title));
+      b.type = "button";
+      b.addEventListener("click", () => openLesson(L.n));
+      list.appendChild(b);
+    }
+  }
+
   // ---------- старт ----------
   async function start() {
-    await loadLessons();
+    try {
+      const r = await fetch("lessons.json", { cache: "no-store" });
+      const d = await r.json();
+      lessonsCache = d.lessons;
+    } catch (e) {
+      return;
+    }
+
     const q = new URLSearchParams(location.search);
-    const n = parseInt(q.get("lesson") || "", 10);
-    if (n >= 1 && n <= 7) openLesson(n);
+    const deep = parseInt(q.get("lesson") || "", 10);
+
+    if (Room3D.hasWebGL()) {
+      try {
+        room = Room3D.init({
+          lessons: lessonsCache,
+          passed: passedList(),
+          lampOn: store.get("lamp", "on") !== "off",
+          onBook: (n) => openLesson(n),
+          onLampChange: (on) => store.set("lamp", on ? "on" : "off"),
+        });
+      } catch (e) {
+        console.warn("3D не запустилось:", e);
+        room = null;
+        fallbackLessons(lessonsCache);
+      }
+    } else {
+      fallbackLessons(lessonsCache);
+    }
+
+    if (deep >= 1 && deep <= 7) openLesson(deep);
   }
   start();
 })();

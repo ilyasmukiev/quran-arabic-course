@@ -1,131 +1,54 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
-<title>Арабский язык Корана</title>
-<meta name="theme-color" content="#241C13">
-<link rel="stylesheet" href="app.css">
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Арабский язык Корана — уроки</title>
+  <meta name="description" content="Семь коротких уроков о грамматике арабского языка Корана. Каждый урок — книга на полке: видео и задание.">
+  <meta name="theme-color" content="#0d0b0a">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script>if (window.Telegram && window.Telegram.WebApp) { try { const t = window.Telegram.WebApp; t.ready(); t.expand(); t.setHeaderColor("#0d0b0a"); t.setBackgroundColor("#0d0b0a"); } catch (e) {} }</script>
+  <script>if (/[?&]intro=(a|curtain)(&|$)/.test(location.search)) document.documentElement.classList.add('curtain-named');</script>
+  <link rel="stylesheet" href="./shelf.css?v=177">
 </head>
 <body>
-<div class="room" id="room">
-
-  <!-- стена -->
-  <div class="wall">
-    <!-- часы -->
-    <div class="clock" id="clock" aria-hidden="true">
-      <div class="clock-face">
-        <i class="hand h-hour" id="hHour"></i>
-        <i class="hand h-min" id="hMin"></i>
-        <i class="hand h-sec" id="hSec"></i>
-        <i class="cap"></i>
-      </div>
+  <canvas id="room" role="img" aria-label="Комната с книжным шкафом под лампой. На верхней полке стоят книги-уроки, на нижней лежат пройденные."></canvas>
+  <div class="vignette"></div>
+  <div class="grain"></div>
+  <main class="page" id="page">
+    <i class="tether" id="tether"></i>
+    <div class="label" id="label" aria-live="polite">
+      <i class="line"></i>
+      <div class="words"><h2 id="labelName"></h2><p id="labelSub"></p></div>
     </div>
-
-    <!-- окно -->
-    <div class="window sky-day" id="windowEl" aria-hidden="true">
-      <div class="window-sky"><i class="sun"></i><div class="stars"></div></div>
-      <i class="frame-v"></i><i class="frame-h"></i>
-      <div class="sill"></div>
-    </div>
-
-    <!-- лампа -->
-    <div class="lamp" id="lamp" role="button" tabindex="0" aria-label="Включить или выключить лампу">
-      <i class="lamp-cordline"></i>
-      <i class="lamp-shade"></i>
-      <i class="lamp-bulb"></i>
-      <i class="lamp-pull"><b></b></i>
-      <div class="lamp-glow"></div>
-    </div>
-
-    <!-- постер -->
-    <div class="poster" id="poster" aria-hidden="true">
-      <span class="poster-ar" lang="ar" dir="rtl">اَلْعِلْم</span>
-      <span class="poster-ru">знание</span>
-    </div>
+    <i class="link" id="link"></i>
+  </main>
+  <button type="button" class="sound-toggle" id="sound" aria-pressed="false" aria-label="Звук"><svg viewBox="0 0 28 12" aria-hidden="true"><g class="wave"><path d="M-28 6q3.5-5 7 0t7 0t7 0t7 0t7 0t7 0t7 0t7 0t7 0"/></g></svg></button>
+  <div class="views" id="views" role="group" aria-label="Как смотреть полку">
+    <button type="button" data-view="room" aria-pressed="true" aria-label="Сама полка"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4.81" width="3.4" height="12.3" rx="0.9"/><rect x="8.3" y="2.89" width="3.4" height="14.22" rx="0.9"/><rect x="13.6" y="6.1" width="3.4" height="11.01" rx="0.9"/></svg></button>
+    <button type="button" data-view="list" aria-pressed="false" aria-label="Списком"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="2.89" width="14" height="3" rx="0.9"/><rect x="3" y="8.5" width="14" height="3" rx="0.9"/><rect x="3" y="14.11" width="14" height="3" rx="0.9"/></svg></button>
   </div>
-
-  <!-- полка -->
-  <div class="bookcase">
-    <div class="top-surface">
-      <div class="passed-stack" id="passedStack"></div>
-      <div class="surface-hint" id="passedHint">Нажми на книгу — откроется урок</div>
-    </div>
-    <div class="compartment">
-      <div class="future-row" id="futureRow"></div>
-      <div class="shelf-floor"></div>
-    </div>
-    <div class="legs"><i></i><i></i></div>
-  </div>
-
-  <!-- пол -->
-  <div class="floor">
-    <div class="rug">
-      <div class="rug-border">
-        <span class="rug-ar" lang="ar" dir="rtl">اَلْعَرَبِيَّة</span>
-        <span class="rug-ru">Арабский язык Корана · 7 уроков</span>
-      </div>
-    </div>
-  </div>
-
-</div>
-
-<!-- раскрытая книга -->
-<div class="book-overlay" id="bookOverlay" hidden>
-  <div class="book-paper" id="bookPaper">
-    <header class="book-head">
-      <div class="book-title" id="bookTitle">Урок</div>
-      <div class="book-actions">
-        <button class="pass-btn" id="passBtn">Прошёл урок ✓</button>
-        <button class="close-btn" id="closeBtn" aria-label="Закрыть книгу">×</button>
-      </div>
-    </header>
-
-    <nav class="book-tabs" id="bookTabs">
-      <button class="btab active" data-tab="video">Видео</button>
-      <button class="btab" data-tab="homework">Задание</button>
-      <button class="btab" data-tab="map">Карта</button>
-    </nav>
-
-    <section id="tab-video" class="tab-panel">
-      <div class="video-wrap" id="videoWrap">
-        <div class="video-placeholder">Загрузка видео…</div>
-      </div>
-      <div class="lesson-note">Смотри урок целиком. Потом открой «Задание» и закрой последний столбец руками.</div>
-    </section>
-
-    <section id="tab-homework" class="tab-panel" hidden>
-      <div class="hw-top">
-        <div class="hw-how" id="hwHow"></div>
-        <div class="hw-count" id="hwCount"></div>
-      </div>
-      <div class="progressbar"><div id="hwProgress"></div></div>
-      <div class="hw-hint" id="hwHint"></div>
-      <div class="hw-table" id="hwTable"></div>
-    </section>
-
-    <section id="tab-map" class="tab-panel" hidden>
-      <div class="map-wrap" id="mapWrap"></div>
-    </section>
-
-    <footer class="book-foot">
-      <button class="pass-btn wide" id="passBtn2">Прошёл урок ✓</button>
-    </footer>
-  </div>
-</div>
-
-<!-- карта на весь экран -->
-<div class="modal" id="mapModal" hidden>
-  <div class="modal-bg"></div>
-  <div class="modal-body">
-    <button class="modal-close" id="mapClose">Закрыть</button>
-    <img id="courseMapImg" alt="Карта урока">
-  </div>
-</div>
-
-<div class="toast" id="toast" hidden></div>
-
-<script src="app.js"></script>
+  <div class="rows" id="rows"></div>
+  <a class="mark" id="mark" href="./" aria-label="Арабский язык Корана — курс"><b>Арабский</b><span>язык Корана</span></a>
+  <section class="plain" id="plain" aria-label="Арабский язык Корана — курс">
+    <h1>Арабский язык Корана</h1>
+    <p>Семь коротких уроков о грамматике арабского языка Корана. Каждый урок — книга на полке: видео и задание на двести превращений. Прошёл урок — книга переезжает на нижнюю полку.</p>
+    <h2>Уроки</h2>
+    <ul id="plainList"></ul>
+    <p>Курс для себя и отца. Видео нарисованы кодом, голос — синтез, аяты читает чтец.</p>
+    <a id="plainMail" hidden></a>
+  </section>
+  <div id="tiles"></div>
+  <p class="step-hint" id="hint">Нажми на страницу, чтобы открыть · Esc — вернуть на полку</p>
+  <div class="cursor-tag" id="cursorTag" aria-hidden="true"><span></span></div>
+  <p class="in-hint" id="inHint"><span></span></p>
+  <button type="button" id="close" aria-label="Вернуть на полку"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+  <div class="curtain" id="curtain" aria-hidden="true"><p><span>Арабский язык Корана</span><i id="curtainCount"></i></p><div class="line" id="curtainLine"><div></div></div></div>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/Observer.min.js"></script>
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+  </script>
+  <script type="module" src="./shelf.js?v=1"></script>
 </body>
 </html>
