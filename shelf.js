@@ -3417,7 +3417,7 @@ if (window.__sadaqaBox) {
     if (window.__sadaqaLid && window.__sadaqaLid.parent) window.__sadaqaLid.parent.remove(window.__sadaqaLid);
     if (window.__sadaqaSlot && window.__sadaqaSlot.parent) window.__sadaqaSlot.parent.remove(window.__sadaqaSlot);
     if (window.__sadaqaLabel && window.__sadaqaLabel.parent) window.__sadaqaLabel.parent.remove(window.__sadaqaLabel);
-    sadaqaGroup.position.set(.9, ue.rowLow, .1);
+    sadaqaGroup.position.set(2.69, ue.rowLow, .1);
     sadaqaGroup.scale.setScalar(1.28);
     le.add(sadaqaGroup);
 
@@ -3540,7 +3540,7 @@ function toggleSadaqa() {
     if (window.__sadaqaSign) window.__sadaqaSign.visible = !sadaqaOpen;
     if (sadaqaOpen) {
         // коробка подлетает к зрителю, наклоняется, крышка открывается
-        gsap.to(g.position, { x: V.aspect < 1 ? -.6 : 0, y: 2.3, z: 4.1, duration: .95, ease: "power2.inOut" });
+        gsap.to(g.position, { x: V.aspect < 1 ? .15 : 0, y: 2.3, z: 4.1, duration: .95, ease: "power2.inOut" });
         gsap.to(g.scale, { x: 1.45, y: 1.45, z: 1.45, duration: .95, ease: "power2.inOut" });
         gsap.to(g.rotation, { x: .62, duration: .95, ease: "power2.inOut" });
         gsap.to(sadaqaLidPivot.rotation, { x: -1.25, duration: .9, ease: "power2.inOut", delay: .12 });
@@ -3553,7 +3553,7 @@ function toggleSadaqa() {
         // лист убирается в коробку, потом коробка уезжает на полку
         gsap.to(paper.rotation, { x: -Math.PI / 2, duration: .45, ease: "power2.in" });
         gsap.to(paper.position, { y: window.__sadaqaPaperRestY, z: 0, duration: .45, ease: "power2.in" });
-        gsap.to(g.position, { x: .9, y: ue.rowLow, z: .1, duration: .9, delay: .18, ease: "power2.inOut" });
+        gsap.to(g.position, { x: 2.69, y: ue.rowLow, z: .1, duration: .9, delay: .18, ease: "power2.inOut" });
         gsap.to(g.scale, { x: 1.28, y: 1.28, z: 1.28, duration: .9, delay: .18, ease: "power2.inOut" });
         gsap.to(g.rotation, { x: 0, duration: .9, delay: .18, ease: "power2.inOut" });
         gsap.to(sadaqaLidPivot.rotation, { x: 0, duration: .7, delay: .2, ease: "power2.inOut" });
@@ -5230,8 +5230,8 @@ function pl(e) {
     const l = mn,
         r = 1 - (1 - xt.lean) * l,
         d = (Ca + br) / 2,
-        f = i ? -.6 : $t.x,
-        g = xt.z * (i ? 1 + (1 - V.aspect) * 1.1 : 1),
+        f = i ? 2.0 : $t.x,
+        g = xt.z * (i ? (1 + (1 - V.aspect) * 1.1) * 2.5 : 1),
         M = xa.y - (i ? .9 : 0),
         w = f + (d - f) * l,
         m = M + (Xn + xt.aim - M) * l;
