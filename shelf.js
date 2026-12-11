@@ -3259,13 +3259,27 @@ window.__courseShelf = h => {
 
 const camDir = new c.Vector3();
 const camZoom = { p: 0, target: new c.Vector3(), from: new c.Vector3(), to: new c.Vector3() };
-window.__courseCam = V => {
+const camBase = new c.Vector3();
+const camLook = new c.Vector3();
+/* камера подлёта: смешиваем живую позицию и живую точку взгляда движка с целью,
+   поэтому и туда, и обратно камера едет плавно, без рывка в конце */
+window.__courseCam = (V, lx, ly, lz) => {
     V.getWorldDirection(camDir);
     if (Math.abs(camOut.v) > .001) V.position.addScaledVector(camDir, -camOut.v);
-    if (camZoom.p > .001) {
-        V.position.lerpVectors(camZoom.from, camZoom.to, camZoom.p);
-        if (camZoom.p > .02) V.lookAt(camZoom.target);
+    const p = camZoom.p;
+    if (p > .0005) {
+        camBase.copy(V.position);
+        V.position.lerpVectors(camBase, camZoom.to, p);
+        if (lx === undefined) camLook.copy(camBase).addScaledVector(camDir, 10);
+        else camLook.set(lx, ly, lz);
+        camLook.lerp(camZoom.target, p);
+        V.lookAt(camLook);
     }
+};
+/* движок меняет приближение комнаты (колесо, щипок) — сначала закрыть коробку и часы */
+window.__courseZoom = () => {
+    if (sadaqaOpen) toggleSadaqa();
+    if (clockOpen) closeClock();
 };
 function focusCamera(F, dist) {
     camZoom.target.copy(F);
@@ -3532,17 +3546,40 @@ if (window.__sadaqaBox) {
     window.__sadaqaPaperRestY = TW + .012;
 }
 let sadaqaPaperOut = false;
+sadaqaGroup.rotation.order = "YXZ";
+const SADAQA_S = 1.45;
+const SADAQA_TILT = .62;
+/* куда поставить открытую коробку: перед камерой, чтобы коробка с листом
+   (в своих единицах примерно 1.0 в ширину и от -.23 до 1.22 в высоту) влезла в кадр */
+function sadaqaPose() {
+    V.updateMatrixWorld(true);
+    const dir = new c.Vector3();
+    V.getWorldDirection(dir);
+    const tanH = Math.tan(V.fov * Math.PI / 360);
+    const s = SADAQA_S;
+    const W = 1.02 * s, H = 1.38 * s;
+    const fit = V.aspect < 1 ? 1.06 : 1.04;
+    const d = Math.max(W / 2 / (tanH * V.aspect), H / 2 / tanH) * fit;
+    const centre = V.position.clone().addScaledVector(dir, d);
+    const ry = Math.atan2(-dir.x, -dir.z);
+    const rx = SADAQA_TILT + Math.asin(Math.max(-1, Math.min(1, dir.y)));
+    // середина содержимого (между дном коробки и краем крышки) — в центр кадра
+    const mid = new c.Vector3(0, .5, .3).multiplyScalar(s).applyEuler(new c.Euler(rx, ry, 0, "YXZ"));
+    return { pos: centre.sub(mid), rx, ry };
+}
 function toggleSadaqa() {
     if (!sadaqaGroup || !sadaqaLidPivot || !window.__sadaqaPaper) return;
     sadaqaOpen = !sadaqaOpen;
     const g = sadaqaGroup;
     const paper = window.__sadaqaPaper;
     if (window.__sadaqaSign) window.__sadaqaSign.visible = !sadaqaOpen;
+    gsap.killTweensOf([g.position, g.scale, g.rotation, sadaqaLidPivot.rotation, paper.position, paper.rotation]);
     if (sadaqaOpen) {
-        // коробка подлетает к зрителю, наклоняется, крышка открывается
-        gsap.to(g.position, { x: V.aspect < 1 ? 2.0 : 0, y: 2.3, z: 4.1, duration: .95, ease: "power2.inOut" });
-        gsap.to(g.scale, { x: 1.45, y: 1.45, z: 1.45, duration: .95, ease: "power2.inOut" });
-        gsap.to(g.rotation, { x: .62, duration: .95, ease: "power2.inOut" });
+        // коробка подлетает прямо к камере: встаёт по центру кадра и занимает почти весь экран
+        const pose = sadaqaPose();
+        gsap.to(g.position, { x: pose.pos.x, y: pose.pos.y, z: pose.pos.z, duration: .95, ease: "power2.inOut" });
+        gsap.to(g.scale, { x: SADAQA_S, y: SADAQA_S, z: SADAQA_S, duration: .95, ease: "power2.inOut" });
+        gsap.to(g.rotation, { x: pose.rx, y: pose.ry, duration: .95, ease: "power2.inOut" });
         gsap.to(sadaqaLidPivot.rotation, { x: -1.25, duration: .9, ease: "power2.inOut", delay: .12 });
         // лист поднимается из коробки и встаёт лицом к зрителю
         sadaqaPaperOut = true;
@@ -3555,7 +3592,7 @@ function toggleSadaqa() {
         gsap.to(paper.position, { y: window.__sadaqaPaperRestY, z: 0, duration: .45, ease: "power2.in" });
         gsap.to(g.position, { x: .3, y: ue.rowLow, z: .1, duration: .9, delay: .18, ease: "power2.inOut" });
         gsap.to(g.scale, { x: 1.28, y: 1.28, z: 1.28, duration: .9, delay: .18, ease: "power2.inOut" });
-        gsap.to(g.rotation, { x: 0, duration: .9, delay: .18, ease: "power2.inOut" });
+        gsap.to(g.rotation, { x: 0, y: 0, duration: .9, delay: .18, ease: "power2.inOut" });
         gsap.to(sadaqaLidPivot.rotation, { x: 0, duration: .7, delay: .2, ease: "power2.inOut" });
     }
 }
@@ -3594,56 +3631,68 @@ if (Ue && Ue.g) {
     face.rotation.y = Math.PI;
     Ue.g.add(face);
 }
-function toggleClock() {
-    if (!Ue || !Ue.g || clockBusy) return;
+const CLOCK_BASE = Ue && Ue.g ? Ue.g.rotation.y : 0;
+function setClockAngle() {
+    Ue.g.rotation.y = clockSpin.a;
+}
+function openClock() {
+    if (!Ue || !Ue.g || clockOpen) return;
+    clockOpen = true;
     clockBusy = true;
-    clockOpen = !clockOpen;
-    const cw = new c.Vector3();
-    Ue.g.getWorldPosition(cw);
-    const timings = { duration: 2.2, ease: "power2.inOut" };
-    if (clockOpen) {
-        camZoom.target.copy(cw);
-        camZoom.from.copy(V.position);
-        // вписываем весь циферблат в кадр с запасом
-        const tanHalf = Math.tan(V.fov * Math.PI / 360);
-        const radius = (Ue.R || .5) * 1.35;
-        const dist = Math.max(2.4, radius / (tanHalf * Math.min(1, V.aspect)));
-        camZoom.to.set(cw.x, cw.y + .02, cw.z + dist);
-        if (window.gsap) {
-            gsap.killTweensOf(camZoom);
-            gsap.to(camZoom, { p: 1, duration: 1.15, ease: "power2.inOut" });
-            // как в оригинале: лёгкий замах назад, потом два с половиной оборота
-            gsap.timeline()
-                .to(clockSpin, { a: -.42, duration: .35, ease: "power2.out", onUpdate: () => { Ue.g.rotation.y = clockSpin.a; } })
-                .to(clockSpin, Object.assign({ a: Math.PI * 5, onUpdate: () => { Ue.g.rotation.y = clockSpin.a; }, onComplete: () => { clockBusy = false; } }, timings));
-        } else {
-            clockSpin.a = Math.PI * 5;
-            Ue.g.rotation.y = clockSpin.a;
-            camZoom.p = 1;
-            clockBusy = false;
-        }
+    // центр циферблата (он выше точки крепления часов)
+    const cw = Ue.g.localToWorld(new c.Vector3(0, Ue.cy || 0, 0));
+    camZoom.target.copy(cw);
+    // циферблат по центру и крупно: вписываем по меньшей стороне экрана
+    const tanHalf = Math.tan(V.fov * Math.PI / 360);
+    const radius = (Ue.R || .27) * (V.aspect < 1 ? 1.12 : 1.25);
+    const dist = Math.max(.75, radius / (tanHalf * Math.min(1, V.aspect)));
+    camZoom.to.set(cw.x, cw.y, cw.z + dist);
+    clockSpin.a = Ue.g.rotation.y;
+    // как в оригинале: лёгкий замах назад, потом два с половиной оборота — оборотом к зрителю
+    const backA = Math.PI + Math.PI * 2 * Math.round((clockSpin.a + Math.PI * 4) / (Math.PI * 2));
+    if (window.gsap) {
+        gsap.killTweensOf(camZoom);
+        gsap.killTweensOf(clockSpin);
+        gsap.to(camZoom, { p: 1, duration: 1.15, ease: "power2.inOut" });
+        gsap.timeline()
+            .to(clockSpin, { a: clockSpin.a - .42, duration: .35, ease: "power2.out", onUpdate: setClockAngle })
+            .to(clockSpin, { a: backA, duration: 2.2, ease: "power2.inOut", onUpdate: setClockAngle, onComplete: () => { clockBusy = false; } });
     } else {
-        if (window.gsap) {
-            // обратно — пол-оборота, как в оригинале
-            gsap.to(clockSpin, {
-                a: Math.PI * 6,
-                duration: 1.0,
-                ease: "power2.inOut",
-                onUpdate: () => { Ue.g.rotation.y = clockSpin.a; },
-                onComplete: () => {
-                    Ue.g.rotation.y = 0;
-                    clockSpin.a = 0;
-                    clockBusy = false;
-                    releaseCamera();
-                }
-            });
-        } else {
-            clockSpin.a = 0;
-            Ue.g.rotation.y = 0;
-            clockBusy = false;
-            releaseCamera();
-        }
+        clockSpin.a = backA;
+        setClockAngle();
+        camZoom.p = 1;
+        clockBusy = false;
     }
+}
+/* закрыть можно в любой момент: часы доворачиваются лицом к зрителю, и только потом камера отходит */
+function closeClock() {
+    if (!Ue || !Ue.g || !clockOpen) return;
+    clockOpen = false;
+    clockBusy = true;
+    const TAU = Math.PI * 2;
+    const a = clockSpin.a;
+    const to = CLOCK_BASE + TAU * Math.ceil((a - CLOCK_BASE) / TAU - 1e-6);
+    const done = () => {
+        clockSpin.a = CLOCK_BASE;
+        setClockAngle();
+        clockBusy = false;
+        releaseCamera();
+    };
+    if (window.gsap) {
+        gsap.killTweensOf(clockSpin);
+        const turn = Math.abs(to - a);
+        if (turn < .01) {
+            done();
+            return;
+        }
+        gsap.to(clockSpin, { a: to, duration: Math.min(1.1, .35 + turn * .22), ease: "power2.inOut", onUpdate: setClockAngle, onComplete: done });
+    } else {
+        done();
+    }
+}
+function toggleClock() {
+    if (clockOpen) closeClock();
+    else if (!clockBusy) openClock();
 }
 
 /* клики по коробке и часам */
@@ -3652,6 +3701,15 @@ Ke.addEventListener("click", e => {
     if (oe || D || N || Le || G) return;
     dPtr.set(e.clientX / window.innerWidth * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
     dRay.setFromCamera(dPtr, V);
+    // пока что-то открыто, любой клик сначала закрывает его
+    if (clockOpen) {
+        closeClock();
+        return;
+    }
+    if (sadaqaOpen) {
+        toggleSadaqa();
+        return;
+    }
     if (Ue && Ue.parts && dRay.intersectObjects(Ue.parts, false).length) {
         toggleClock();
         return;
@@ -3660,22 +3718,49 @@ Ke.addEventListener("click", e => {
         toggleSadaqa();
         return;
     }
-    // клик мимо — вернуть камеру и закрыть
-    if (sadaqaOpen) {
-        toggleSadaqa();
-    } else if (clockOpen && !clockBusy) {
-        toggleClock();
+});
+/* колесо, щипок трекпада (ctrl+колесо), Esc — закрыть открытое */
+function courseCloseAll() {
+    if (sadaqaOpen) toggleSadaqa();
+    if (clockOpen) closeClock();
+}
+window.addEventListener("wheel", courseCloseAll, { passive: true, capture: true });
+window.addEventListener("keydown", e => {
+    if (e.key === "Escape") courseCloseAll();
+});
+/* щипок двумя пальцами на телефоне (Android не присылает gesture-события, как iPhone):
+   развёл пальцы — приблизить комнату, свёл — отдалить; открытое при этом закрывается */
+const pinch = new Map();
+let pinchD0 = 0;
+Ke.addEventListener("pointerdown", e => {
+    if (e.pointerType !== "touch") return;
+    pinch.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch.size === 2) {
+        const [a, b] = [...pinch.values()];
+        pinchD0 = Math.hypot(a.x - b.x, a.y - b.y);
+        if (dragState.b) {
+            dragState.b = null;
+            dragState.id = null;
+        }
     }
 });
-window.addEventListener("wheel", () => {
-    if (sadaqaOpen) toggleSadaqa();
-    else if (clockOpen && !clockBusy) toggleClock();
-}, { passive: true });
-window.addEventListener("keydown", e => {
-    if (e.key !== "Escape") return;
-    if (sadaqaOpen) toggleSadaqa();
-    else if (clockOpen && !clockBusy) toggleClock();
+window.addEventListener("pointermove", e => {
+    if (!pinch.has(e.pointerId)) return;
+    pinch.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch.size !== 2 || !pinchD0) return;
+    const [a, b] = [...pinch.values()];
+    const k = Math.hypot(a.x - b.x, a.y - b.y) / pinchD0;
+    if (k > 1.12 || k < 1 / 1.12) {
+        courseCloseAll();
+        Pi(k > 1 ? 1 : 0);
+        pinchD0 = 0;
+    }
 });
+for (const ev of ["pointerup", "pointercancel"]) window.addEventListener(ev, e => {
+    pinch.delete(e.pointerId);
+    if (pinch.size < 2) pinchD0 = 0;
+});
+for (const ev of ["gesturestart", "gesturechange"]) window.addEventListener(ev, courseCloseAll);
 
 Object.assign(window.__course, {
     sadaqaPos() {
@@ -5201,6 +5286,7 @@ let un = 1 / 0,
     tt = null;
 
 function ua(e, t, n) {
+    e !== bo && window.__courseZoom && window.__courseZoom(e);
     bo = e, tt = Math.abs(e - mn) > .001 ? {
         from: mn,
         to: e,
@@ -5235,7 +5321,7 @@ function pl(e) {
         M = xa.y - (i ? .9 : 0),
         w = f + (d - f) * l,
         m = M + (Xn + xt.aim - M) * l;
-    Ae.position.set(w, $t.y + (Xn + xt.up - $t.y) * l, $t.z * a + (g - $t.z * a) * l), Ae.lookAt(w, m, xa.z), V.position.set(Ae.position.x + Ht.x * Yn.x * r, Ae.position.y - Ht.y * Yn.y * r, Ae.position.z), D || (ha += ((F.on && !F.away && !F.touch && !N && !G && !ze ? 1 - Xe(Sa.to, Sa.from, F.y / window.innerHeight) : 0) - ha) * vt(Yn.lerp, n)), V.lookAt(w, m + Sa.up * ha * l, xa.z), window.__courseCam && window.__courseCam(V);
+    Ae.position.set(w, $t.y + (Xn + xt.up - $t.y) * l, $t.z * a + (g - $t.z * a) * l), Ae.lookAt(w, m, xa.z), V.position.set(Ae.position.x + Ht.x * Yn.x * r, Ae.position.y - Ht.y * Yn.y * r, Ae.position.z), D || (ha += ((F.on && !F.away && !F.touch && !N && !G && !ze ? 1 - Xe(Sa.to, Sa.from, F.y / window.innerHeight) : 0) - ha) * vt(Yn.lerp, n)), V.lookAt(w, m + Sa.up * ha * l, xa.z), window.__courseCam && window.__courseCam(V, w, m + Sa.up * ha * l, xa.z);
     let x = 0,
         R = 0,
         y = !1;
