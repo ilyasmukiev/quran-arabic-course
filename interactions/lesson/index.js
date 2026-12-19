@@ -95,7 +95,7 @@ body.is-in .lsn-top{padding-right:52px}
 @keyframes lsnDrain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 .lsn-check{position:absolute;right:3px;bottom:3px;width:20px;height:20px;border-radius:50%;background:#2E9A58;color:#fff;border:0;
   font-size:11px;display:none;align-items:center;justify-content:center;cursor:pointer;z-index:3;box-shadow:0 1px 3px rgba(0,0,0,.3)}
-.lsn-rowx.ok .lsn-check{display:flex}
+.lsn-rowx.open .lsn-check,.lsn-rowx.ok .lsn-check{display:flex}
 .lsn-foot{display:flex;justify-content:space-between;align-items:baseline;padding-top:7px;border-top:1px solid #D8C9AA;font-size:11.5px;color:#7A6752}
 .lsn-count{font-weight:700;color:#14574D}
 .lsn-fade{position:absolute;left:0;right:0;height:14px;pointer-events:none;z-index:2}
@@ -203,6 +203,39 @@ export function mount(el, { onClose } = {}) {
   const scrollBox = $(".lsn-scroll");
   const rowsBox = $(".lsn-rows");
   const countEl = $(".lsn-count");
+
+  /* ---- статистика (работает, если страница открыта из бота со ссылкой track=...) ---- */
+  const track = (type, data) => {
+    try { if (window.__track) window.__track(type, data || {}); } catch (e) {}
+  };
+  let openedTracked = false;
+  let watchAcc = 0;
+  let watchLast = 0;
+  function flushVideo() {
+    if (watchAcc >= 1) {
+      track("video", {
+        lesson: N,
+        video_sec: Math.round(watchAcc),
+        pos: Math.round(video.currentTime || 0),
+        dur: Math.round(video.duration || 0)
+      });
+    }
+    watchAcc = 0;
+  }
+  function videoTick() {
+    const t = video.currentTime || 0;
+    if (!video.paused && !video.ended) {
+      const d = t - watchLast;
+      if (d > 0 && d < 2) watchAcc += d;
+    }
+    watchLast = t;
+    if (watchAcc >= 20) flushVideo();
+  }
+  on(video, "play", () => { watchLast = video.currentTime || 0; });
+  on(video, "pause", flushVideo);
+  on(video, "ended", flushVideo);
+  on(video, "timeupdate", videoTick);
+  on(document, "visibilitychange", () => { if (document.visibilityState === "hidden") flushVideo(); });
 
   // ---- кнопка «Прошёл урок» ----
   function paintPass() {
@@ -563,6 +596,7 @@ export function mount(el, { onClose } = {}) {
   const handle = {
     unmount() {
       try { video.pause(); } catch (e) {}
+      flushVideo();
       try { video.removeAttribute("src"); video.load(); } catch (e2) {}
       cleanups.forEach((f) => { try { f(); } catch (e3) {} });
       cleanups.length = 0;
@@ -578,10 +612,12 @@ export function mount(el, { onClose } = {}) {
     setRunning(v) {
       running = !!v;
       if (running) {
+        if (!openedTracked) { openedTracked = true; track("lesson_open", { lesson: N }); }
         ensureHw();
         if (tab === "v") ensureVideo();
       } else {
         try { video.pause(); } catch (e) {}
+        flushVideo();
       }
     },
     setPreview(v) {

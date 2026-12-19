@@ -49,6 +49,49 @@
   <script type="importmap">
     { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
   </script>
-  <script type="module" src="./shelf.js?v=12"></script>
+  <script>
+    /* Статистика: шлём события на Мак хозяина курса, если в ссылке есть track=... */
+    (function () {
+      window.__track = function () {};
+      try {
+        var q = new URLSearchParams(location.search);
+        var base = (q.get("track") || "").replace(/\/+$/, "");
+        if (!/^https?:\/\/[a-z0-9.:-]+$/i.test(base)) return;
+        function tgUser() {
+          try {
+            var u = window.Telegram && Telegram.WebApp && Telegram.WebApp.initDataUnsafe && Telegram.WebApp.initDataUnsafe.user;
+            return u || null;
+          } catch (e) { return null; }
+        }
+        function anonId() {
+          try {
+            var v = localStorage.getItem("arabic.anon");
+            if (!v) { v = "browser-" + Math.random().toString(36).slice(2, 10); localStorage.setItem("arabic.anon", v); }
+            return v;
+          } catch (e) { return "browser-unknown"; }
+        }
+        window.__track = function (type, data) {
+          try {
+            var u = tgUser();
+            var ev = { type: type, src: "app", uid: u ? String(u.id) : anonId(),
+                       name: u ? (u.first_name || "") : "", username: u ? (u.username || "") : "" };
+            if (data) for (var k in data) if (Object.prototype.hasOwnProperty.call(data, k)) ev[k] = data[k];
+            var body = JSON.stringify(ev);
+            if (navigator.sendBeacon) {
+              if (navigator.sendBeacon(base + "/e", new Blob([body], { type: "text/plain;charset=UTF-8" }))) return;
+            }
+            fetch(base + "/e", { method: "POST", body: body, mode: "no-cors", keepalive: true });
+          } catch (e) {}
+        };
+        window.__track("app_open", { lesson: parseInt(q.get("lesson") || "0", 10) || 0 });
+        setInterval(function () { if (document.visibilityState === "visible") window.__track("ping"); }, 30000);
+        document.addEventListener("visibilitychange", function () {
+          window.__track(document.visibilityState === "visible" ? "show" : "hide");
+        });
+        window.addEventListener("pagehide", function () { window.__track("hide"); });
+      } catch (e) {}
+    })();
+  </script>
+  <script type="module" src="./shelf.js?v=14"></script>
 </body>
 </html>

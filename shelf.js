@@ -7,7 +7,7 @@ import {
 } from "three/addons/utils/BufferGeometryUtils.js";
 import {
     interactions as Bn
-} from "./interactions/registry.js?v=93";
+} from "./interactions/registry.js?v=95";
 import {
     drawMark as ul,
     KINDS as Gi,
@@ -3220,6 +3220,7 @@ window.__course = {
         passedSet.add(n);
         passOrder.push(n);
         savePassed();
+        if (window.__track) try { window.__track("pass", { lesson: n }); } catch (e) {}
         coursePending = n;
     },
     isPassed(n) {
@@ -3387,10 +3388,12 @@ function courseDrop() {
         passedSet.add(n);
         passOrder.push(n);
         savePassed();
+        if (window.__track) try { window.__track("pass", { lesson: n }); } catch (e) {}
     } else if (!toLow && i >= 0) {
         passedSet.delete(n);
         passOrder.splice(i, 1);
         savePassed();
+        if (window.__track) try { window.__track("unpass", { lesson: n }); } catch (e) {}
     }
     const targets = courseLayout(true, [n]);
     const t = targets.get(n);
