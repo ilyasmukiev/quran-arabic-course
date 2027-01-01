@@ -5319,8 +5319,8 @@ function pl(e) {
     const l = mn,
         r = 1 - (1 - xt.lean) * l,
         d = (Ca + br) / 2,
-        f = i ? 2.0 : $t.x,
-        g = xt.z * (i ? (1 + (1 - V.aspect) * 1.1) * 2.5 : 1),
+        f = i ? -.6 : $t.x,
+        g = xt.z * (i ? 1 + (1 - V.aspect) * 1.1 : 1),
         M = xa.y - (i ? .9 : 0),
         w = f + (d - f) * l,
         m = M + (Xn + xt.aim - M) * l;
