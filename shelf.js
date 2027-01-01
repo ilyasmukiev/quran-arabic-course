@@ -3421,8 +3421,8 @@ window.addEventListener("pointercancel", () => {
 /* === коробка «САДАКА» === */
 // Реквизиты вписать сюда, когда будут: обычный текст, с переносом строки — тоже сюда.
 const GIVE = {
-    sadaqa: "",
-    clock: ""
+    sadaqa: "5536 9100 1572 6625",
+    clock: "5536 9100 1572 6625"
 };
 const NL = String.fromCharCode(10);
 
@@ -3624,8 +3624,8 @@ if (Ue && Ue.g) {
     g.font = "700 74px Georgia, 'Times New Roman', serif";
     ["А ТЫ СЕГОДНЯ", "УЖЕ ДЕЛАЛ", "ДОБРОЕ ДЕЛО?"].forEach((s, i) => g.fillText(s, 512, 330 + i * 106));
     g.fillStyle = "#8a6a2e";
-    g.font = "400 40px Helvetica, Arial, sans-serif";
-    g.fillText("реквизиты скоро", 512, 760);
+    g.font = "400 42px Helvetica, Arial, sans-serif";
+    (GIVE.clock || "").split(NL).slice(0, 2).forEach((ln, i) => g.fillText(ln, 512, 725 + i * 56));
     const tex = new c.CanvasTexture(cv);
     tex.colorSpace = c.SRGBColorSpace;
     tex.anisotropy = 8;
